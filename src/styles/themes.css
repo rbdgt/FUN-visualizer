@@ -1,0 +1,34 @@
+:root,
+[data-theme="studio"] {
+  --bg-app: #0b0f17;
+  --bg-panel: #131a26;
+  --bg-input: #1c2536;
+  --border-subtle: #273349;
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent-primary: #38bdf8;
+  --trace-a: #22d3ee;   /* Cyan */
+  --trace-b: #fbbf24;   /* Amber */
+  --trace-y: #f472b6;   /* Magenta/Pink */
+  --grid-line: rgba(148, 163, 184, 0.14);
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius-ui: 8px;
+}
+
+[data-theme="k2000"] {
+  --bg-app: #1b1e24;
+  --bg-panel: #0d3b3e;
+  --bg-input: #08292b;
+  --border-subtle: #2dd4bf;
+  --text-primary: #a7f3d0;
+  --text-muted: #5eead4;
+  --accent-primary: #6ee7b7;
+  --trace-a: #67e8f9;
+  --trace-b: #fde047;
+  --trace-y: #ffffff;
+  --grid-line: rgba(94, 234, 212, 0.22);
+  --font-sans: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius-ui: 2px;
+}

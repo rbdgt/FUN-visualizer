@@ -1,0 +1,25 @@
+# Project: Kurzweil V.A.S.T. FUN Oscilloscope Visualizer
+
+## Tech Stack & Architecture
+- **Framework:** React 19 + TypeScript (Strict Mode) + Vite
+- **Styling:** Tailwind CSS + semantic CSS custom properties for `studio` (default) and optional `k2000` themes
+- **Graphics:** HTML5 2D Canvas for all real-time oscilloscope rendering
+- **Audio:** Native Web Audio API (optional toggle, muted by default)
+- **Testing:** Vitest for unit testing all V.A.S.T. FUN equations and 4-FUN routing
+
+## Core Domain Rules (Kurzweil V.A.S.T. Engine)
+1. **Strict Bipolar Range:** Every signal (`a`, `b`, `y`, LFOs, envelopes, and FUN outputs) MUST stay within `[-1.0, +1.0]`. Always sanitize `NaN` or `Infinity` (e.g., division by zero in `b/(1-a)`) and clamp outputs to `[-1.0, +1.0]`.
+2. **Deterministic Fixed-Rate Clock:** Run the modulation and 4-FUN evaluation loop on a fixed timestep (`dt`, e.g., `1ms` / `1000Hz`) decoupled from `requestAnimationFrame` display refresh rates so feedback equations (`y[n-1]`), lowpass/highpass filters, ramps, and sample-and-hold behave consistently across monitors.
+3. **Pure Math Separation:** Keep all FUN equations, virtual LFOs/envelopes, and 4-FUN chain evaluation inside `src/engine/` with zero React, DOM, or Web Audio imports.
+4. **Sequential 4-FUN Evaluation:** Evaluate `FUN 1` through `FUN 4` in order on each tick so `FUN 2`–`FUN 4` see updated outputs from earlier slots while preserving each FUN's own prior-tick state (`prevY`, `prevA`, filter/ramp state). Document threshold conventions (`> 0` vs `>= 0.5`) clearly in `src/engine/funEquations.ts`.
+
+## UI, Theme & Oscilloscope Guidelines
+- **Modern UI First + Optional K2000 Theme:** Default to a clean, high-precision modern studio UI (`data-theme="studio"`). Support switching to an optional `k2000` theme (`data-theme="k2000"`) via CSS custom properties without altering layout structure or sacrificing numeric/waveform legibility.
+- **Precision Controls:** Pair every continuous slider for Inputs $A$ and $B$ with exact numeric readouts (`-1.000` to `+1.000`) and quick zero/unipolar/bipolar resets.
+- **60fps Oscilloscope:** Store scrolling trace history in preallocated `Float32Array` ring buffers inside the engine/ref layer—never in React `useState`. Render traces smoothly in `requestAnimationFrame` with toggles for Input $A$, Input $B$, Output $Y$, timebase zoom, and freeze/run.
+- **Safe Audio Preview:** If enabled, route audio through a master `GainNode` (off/muted at startup) and a `DynamicsCompressorNode` limiter so extreme or feedback FUN values cannot clip harshly.
+
+## Engineering & Verification Workflow
+- Implement the full Kurzweil V.A.S.T. FUN equation set and export metadata (id, display formula, category, short behavior note) so the UI and tests share a single source of truth.
+- Add or update Vitest unit tests in `src/engine/` whenever adding or changing equations or chaining behavior, covering boundary inputs (`-1`, `0`, `+1`), stateful feedback/filters, and clamping.
+- Run `npm run typecheck` and `npm test` after significant changes.
