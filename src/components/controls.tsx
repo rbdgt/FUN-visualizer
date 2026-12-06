@@ -1,5 +1,13 @@
+import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { formatBipolar } from '../engine/math'
+import {
+  clampToRange,
+  decimalsForStep,
+  positionToValue,
+  snapToStep,
+  valueToPosition,
+} from '../lib/controlScale'
+import type { ScaleKind } from '../lib/controlScale'
 
 export function Panel({
   title,
@@ -41,7 +49,7 @@ function resetLabel(value: number): string {
   return `${value}`
 }
 
-interface SliderRowProps {
+export interface SliderRowProps {
   label: string
   value: number
   min: number
@@ -50,7 +58,12 @@ interface SliderRowProps {
   onChange: (value: number) => void
   /** Reset chips, e.g. [-1, 0, 1]. */
   resets?: number[]
-  format?: (value: number) => string
+  /** Unit shown after the numeric field, e.g. "Hz". */
+  unit?: string
+  /** Decimals in the field; defaults to the precision implied by `step`. */
+  decimals?: number
+  /** Log ranges (e.g. 0.05..20 Hz) keep their useful part spread across the slider. */
+  scale?: ScaleKind
   title?: string
 }
 
@@ -62,26 +75,86 @@ export function SliderRow({
   step,
   onChange,
   resets,
-  format,
+  unit,
+  decimals,
+  scale = 'linear',
   title,
 }: SliderRowProps) {
-  const display = format ? format(value) : formatBipolar(value)
+  const places = decimals ?? decimalsForStep(step)
+  // While the field is focused the raw text is kept locally, so typing "-" or "0." does
+  // not fight with reformatting. Everything committed is clamped and snapped to `step`.
+  const [draft, setDraft] = useState<string | null>(null)
+
+  const apply = (next: number) => onChange(snapToStep(clampToRange(next, min, max), step, places))
+
+  const commit = (raw: string) => {
+    const parsed = Number.parseFloat(raw.replace(',', '.'))
+    if (Number.isFinite(parsed)) apply(parsed)
+    setDraft(null)
+  }
+
+  const handleTyping = (raw: string) => {
+    setDraft(raw)
+    const parsed = Number.parseFloat(raw.replace(',', '.'))
+    // Live-update only when the typed value is already inside the legal range, so a
+    // half-typed "5" for a -1..1 control does not slam the signal to the limit.
+    if (Number.isFinite(parsed) && parsed >= min && parsed <= max) apply(parsed)
+  }
+
+  const nudge = (direction: 1 | -1, factor: number) => {
+    apply(value + step * direction * factor)
+    setDraft(null)
+  }
+
   return (
     <div className="flex flex-col gap-1" title={title}>
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] uppercase tracking-wider text-[color:var(--text-muted)]">
           {label}
         </span>
-        <span className="tabular text-xs text-[color:var(--text-primary)]">{display}</span>
+        <span className="flex items-center gap-1">
+          <input
+            type="text"
+            inputMode="decimal"
+            value={draft ?? value.toFixed(places)}
+            aria-label={`${label} value`}
+            title="Type a value, or press Up/Down (Shift for x10)"
+            onFocus={(event) => {
+              setDraft(value.toFixed(places))
+              event.currentTarget.select()
+            }}
+            onChange={(event) => handleTyping(event.target.value)}
+            onBlur={(event) => commit(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                commit(event.currentTarget.value)
+                event.currentTarget.blur()
+              } else if (event.key === 'Escape') {
+                setDraft(null)
+                event.currentTarget.blur()
+              } else if (event.key === 'ArrowUp') {
+                event.preventDefault()
+                nudge(1, event.shiftKey ? 10 : 1)
+              } else if (event.key === 'ArrowDown') {
+                event.preventDefault()
+                nudge(-1, event.shiftKey ? 10 : 1)
+              }
+            }}
+            className="tabular w-[5.5rem] rounded-[calc(var(--radius-ui)/1.5)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] px-1.5 py-0.5 text-right text-xs text-[color:var(--text-primary)] outline-none focus:border-[color:var(--accent-primary)]"
+          />
+          {unit ? (
+            <span className="w-7 text-[10px] text-[color:var(--text-muted)]">{unit}</span>
+          ) : null}
+        </span>
       </div>
       <div className="flex items-center gap-1">
         <input
           type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          onChange={(event) => onChange(Number(event.target.value))}
+          min={0}
+          max={100}
+          step={0.1}
+          value={valueToPosition(value, min, max, scale)}
+          onChange={(event) => apply(positionToValue(Number(event.target.value), min, max, scale))}
           aria-label={label}
           className="h-1 w-full cursor-pointer accent-[color:var(--accent-primary)]"
         />
@@ -89,7 +162,7 @@ export function SliderRow({
           <button
             key={reset}
             type="button"
-            onClick={() => onChange(reset)}
+            onClick={() => apply(reset)}
             className="rounded-[calc(var(--radius-ui)/2)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] px-1.5 py-0.5 text-[10px] text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)]"
             title={`Set ${label} to ${reset}`}
           >

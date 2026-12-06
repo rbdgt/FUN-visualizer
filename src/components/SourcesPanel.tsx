@@ -14,14 +14,6 @@ const WAVEFORMS: { id: LfoWaveform; label: string }[] = [
 const RATE_MIN = 0.05
 const RATE_MAX = 20
 
-const rateToSlider = (hz: number) =>
-  (Math.log(Math.min(Math.max(hz, RATE_MIN), RATE_MAX) / RATE_MIN) / Math.log(RATE_MAX / RATE_MIN)) *
-  100
-const sliderToRate = (t: number) => RATE_MIN * Math.pow(RATE_MAX / RATE_MIN, t / 100)
-
-const unit = (value: number) => value.toFixed(3)
-const seconds = (value: number) => `${value.toFixed(2)}s`
-
 interface SourcesPanelProps {
   config: SourcesConfig
   values: SourceValues
@@ -58,13 +50,15 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
         </Select>
         <SliderRow
           label="Rate"
-          value={rateToSlider(lfo.rateHz)}
-          min={0}
-          max={100}
-          step={0.5}
-          onChange={(value) => patchLfo(key, { rateHz: sliderToRate(value) })}
-          format={() => `${lfo.rateHz.toFixed(2)} Hz`}
-          title="0.05 .. 20 Hz (hardware LFO range)"
+          value={lfo.rateHz}
+          min={RATE_MIN}
+          max={RATE_MAX}
+          step={0.01}
+          scale="log"
+          unit="Hz"
+          decimals={2}
+          onChange={(hz) => patchLfo(key, { rateHz: hz })}
+          title="0.05 .. 20 Hz (hardware LFO range) - slide or type a value"
         />
         <SliderRow
           label="Phase"
@@ -73,7 +67,6 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
           max={1}
           step={0.01}
           onChange={(value) => patchLfo(key, { phaseOffset: value })}
-          format={unit}
           resets={[0]}
         />
         <Toggle
@@ -129,7 +122,6 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
             onChange={(value) =>
               onChange({ ...config, controllers: { ...config.controllers, mwheel: value } })
             }
-            format={unit}
             resets={[0, 1]}
           />
           <SliderRow
@@ -141,7 +133,6 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
             onChange={(value) =>
               onChange({ ...config, controllers: { ...config.controllers, mpress: value } })
             }
-            format={unit}
             resets={[0, 1]}
           />
           <SliderRow
@@ -153,7 +144,6 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
             onChange={(value) =>
               onChange({ ...config, controllers: { ...config.controllers, data: value } })
             }
-            format={unit}
             resets={[0, 1]}
           />
           <SliderRow
@@ -165,7 +155,6 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
             onChange={(value) =>
               onChange({ ...config, controllers: { ...config.controllers, foot: value } })
             }
-            format={unit}
             resets={[0, 1]}
           />
           <SliderRow
@@ -175,7 +164,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
             max={300}
             step={1}
             onChange={(value) => onChange({ ...config, tempoBpm: value })}
-            format={(value) => `${Math.round(value)} BPM`}
+            unit="BPM"
             resets={[120]}
             title="Drives GPhas1 (one saw cycle per beat)"
           />
@@ -201,7 +190,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               max={2}
               step={0.01}
               onChange={(value) => onChange({ ...config, env: { ...config.env, attackSec: value } })}
-              format={seconds}
+              unit="s"
               resets={[0]}
             />
             <SliderRow
@@ -211,7 +200,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               max={2}
               step={0.01}
               onChange={(value) => onChange({ ...config, env: { ...config.env, decaySec: value } })}
-              format={seconds}
+              unit="s"
               resets={[0]}
             />
             <SliderRow
@@ -223,7 +212,6 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               onChange={(value) =>
                 onChange({ ...config, env: { ...config.env, sustainLevel: value } })
               }
-              format={unit}
               resets={[0, 1]}
             />
             <SliderRow
@@ -233,7 +221,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               max={3}
               step={0.01}
               onChange={(value) => onChange({ ...config, env: { ...config.env, releaseSec: value } })}
-              format={seconds}
+              unit="s"
               resets={[0]}
             />
           </div>
