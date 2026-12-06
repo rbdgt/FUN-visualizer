@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Reference material (Kurzweil manuals / tutorials) - informational only, not tracked.
+# See docs/fun-research.md for what was extracted from them.
+/RESOURCES/
+
