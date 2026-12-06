@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-party material: this repository does not distribute any Kurzweil manuals,
-samples or firmware. The FUN equation names and behaviour descriptions in
-src/engine were transcribed from the K2500 Performance Guide purely as
-reference; docs/fun-research.md cites that source rather than reproducing it.
-Kurzweil and V.A.S.T. are trademarks of Kurzweil Music Systems. This project is
-not affiliated with or endorsed by Kurzweil Music Systems.

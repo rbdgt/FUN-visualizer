@@ -115,9 +115,11 @@ A custom domain later only needs the `CNAME` file and that variable removed.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). The Kurzweil manuals used as reference are **not**
-distributed with this repository or with the built site; `docs/fun-research.md` cites
-what was transcribed and what is still open.
+MIT — see [LICENSE](LICENSE).
+
+The Kurzweil manuals used as reference are **not** distributed with this repository or
+with the built site: nothing under `RESOURCES/` is tracked, and `docs/fun-research.md`
+cites what was transcribed rather than reproducing it.
 
 Not affiliated with or endorsed by Kurzweil Music Systems. V.A.S.T. and Kurzweil are
 trademarks of their respective owners.
