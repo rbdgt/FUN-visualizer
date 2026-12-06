@@ -1,0 +1,126 @@
+# Handoff
+
+**Status:** 2026-12-06, `main` at `1550b01`, 16 commits, working tree clean, Pages deploy
+green (run #9). Live at https://rbdgt.github.io/FUN-visualizer/
+
+Read [starthere.md](starthere.md) first if you are new to the project; this file is the
+"where we stopped" note.
+
+## What exists
+
+| Area | State |
+| --- | --- |
+| Equation registry | **49** equations transcribed from K2500 Performance Guide ch.16, each with label, description, category, `source` page, `verified`, `precision`, and per-model availability |
+| Signal sources | LFO 1/2 (6 shapes incl. deterministic sample & hold), tempo-locked GPhas1, one ADSR mirrored onto ENV2/ENV3/AMPENV, velocity, 5 controllers, `off`/`on` |
+| Engine | 1 ms tick, 20 ms FUN latch, FUN1→FUN4 sequencing with hardware-equivalent forward-reference delay, `Float32Array` ring buffers, snapshot, freeze, per-slot state reset on equation change |
+| UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), 4 FUN cards, oscilloscope with per-trace toggles |
+| Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
+| Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
+| Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests, `BASE_PATH` derived from repo name |
+| Tests | 62 passing across catalog, sources, engine, presets, patch files, control scale |
+
+## What happened today, in commits
+
+| Commit | Change |
+| --- | --- |
+| `1c71ef2` | Replaced the invented equation list with the 49 documented ones; toolchain wiring |
+| `351e8fd` | Virtual signal sources |
+| `a57df0f` | `FunEngine` + engine tests |
+| `40e6b0c` | Full UI workspace |
+| `c23080e` | Presets, session persistence, README |
+| `5f2c9db` | Trace colours separated (A vs Y1 clash; k2000 theme had duplicate hexes) |
+| `cd46969` | Retro (light LCD) theme; patch save/load |
+| `5242aae` | Numeric entry for every slider |
+| `39bfcd2` | GitHub Pages workflow + `BASE_PATH` |
+| `5c91624` | Action majors bumped to clear the Node 20 deprecation |
+| `1a07cf8` | `configure-pages` with `enablement: true` |
+| `0f3f0c7` | Momentary gate + latch; velocity |
+| `6228de7` | `k2000` theme renamed to `retro` |
+| `b360068` | Public-release polish: MIT, favicon, screenshot, package metadata |
+| `afc1513` | LICENSE reduced to exact MIT text so GitHub detects it |
+| `1550b01` | Icon moved to a new URL so browsers refetch it |
+
+> **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
+> logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
+
+## Decisions worth not re-litigating
+
+| Decision | Why |
+| --- | --- |
+| 1 ms tick **and** 20 ms latch | Hardware evaluates FUNs every 20 ms; a finer tick keeps the scope and the sawtooth LFOs smooth |
+| Only equations present on the instrument | The previous set contained inventions (`a/b`, `a>b`, triggered ramps); they were deleted, not hidden |
+| FUN inputs read the previous value (except earlier slots in the same tick) | Matches the manual's one-cycle delay for "FUN2 into FUN1" |
+| Polarity-aware `Quantize b to a` | Step count depends on whether input b is bipolar (1–8) or unipolar (1–16) |
+| Velocity peaks the envelope *and* is a routable source | Mirrors VELOCITY as a control source; keeps the single-note model honest |
+| Gate is momentary with an optional latch | Latch is a UI preference and is deliberately not persisted in patches |
+| `retro` = interpretation of the K2 LCD, not a replica | The real panel is dark-on-light; a faithful replica would need a bitmap font |
+| `BASE_PATH` env var | Local dev stays at `/`, Pages builds under `/<repo>/`, repo renames cannot break it |
+| MIT licence | Wanted to be forkable and shareable with the Kurzweil community |
+
+## Known gaps and open questions
+
+Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) with context:
+
+1. **`warp8` wrap table** — 4 of the 8 printed rows match a ±2 wrap, 4 do not. Implemented the
+   wrap; the odd rows need hardware confirmation.
+2. **`warp1` / `warp2` / `warp3` transfer curves** — the manual describes behaviour and shows
+   graphs but gives no formula; current curves are fitted (`precision: 'approximate'`).
+3. **`lowpass` / `hipass` cutoff mapping** — four published graphs, no Hz formula.
+4. **`ramp(f=a * 10^b)`** — the ramp section says `10^b`; the standalone equation is
+   `a·10^(2b)/100`. The ramp uses the literal wording.
+5. **`Quantize b to a` level mapping** — step *counts* are transcribed; the snapping is inferred.
+6. **K2000 membership** of the 49 equations is inferred from shared page numbers, not from a
+   K2000 manual.
+7. **K2600 / K2661 / K2700 / K20xx / PC3 / PC4 / Forte** sets are unknown; the registry tags
+   `models` per equation so this stays data-only work.
+8. **Audio preview** deliberately not built. The seam is `engine.snapshot()`.
+9. **Single-note model** — one velocity value and one ADSR mirrored across the three envelope
+   sources; no per-note-on history.
+10. **Latch state is not persisted** across reloads.
+
+## Local-only artefacts (do not leak these)
+
+- `RESOURCES/` — ~9 MB of Kurzweil manuals, gitignored. Copy anything publishable to `docs/`.
+- `refs/cline/checkpoints/*` — editor snapshots that **contain** those manuals. Normal pushes
+  never send them, but **never run `git push --mirror`**. To remove:
+  `git update-ref -d refs/cline/checkpoints/<id>` then `git gc --prune=now`.
+- `.clinerules` is tracked on purpose (project conventions); drop it only if the repo should
+  be purely product-facing.
+
+## Verification snapshot
+
+```bash
+npm run typecheck   # clean
+npm test            # 62 passed (6 files)
+npm run lint        # clean
+npm run build       # ~272 kB JS, ~15 kB CSS
+```
+
+Repo metadata: description + homepage + 9 topics set, `license.spdx_id: MIT`, Pages source =
+GitHub Actions, latest run green.
+
+## Good next steps, in order
+
+1. **Audio preview** (~1 file, ~120 lines): `OscillatorNode` (sine/saw/square) → `GainNode`
+   at 0 → `DynamicsCompressorNode` → destination, driven from `engine.snapshot()` at ~60 Hz,
+   created only on user toggle and muted by default. Keep `src/engine` DOM-free; put it in
+   `src/audio/` and subscribe from `App`.
+2. **Retro screenshot + a "Themes" section** in the README — paired screenshots sell the app.
+3. **Additional model sets** when a manual or desktop SoundEditor turns up: add the id, tag
+   `models`, extend `docs/fun-research.md`. The compiler enforces definition/implementation
+   symmetry, so this is data-only work.
+4. **Close the four curve questions** (items 1–4 above) — needs hardware time or a cleaner scan.
+5. Smaller: per-card sparklines, MIDI input, a bundled patch library (presets already export).
+
+## How to resume
+
+```bash
+git pull --ff-only     # or: git fetch && git reset --hard origin/main
+npm ci
+npm test               # expect 62 passing
+npm run dev
+```
+
+Check https://github.com/rbdgt/FUN-visualizer/actions for the last deploy before changing
+anything — if it is red, that is the first thing to fix.
+

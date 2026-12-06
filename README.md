@@ -11,6 +11,9 @@ what was extracted and what is still open.
 
 **Live demo:** https://rbdgt.github.io/FUN-visualizer/
 
+New here? Read **[starthere.md](starthere.md)**. Picking up the work after a break? See
+**[handoff.md](handoff.md)**.
+
 ![FUN Visualizer running the S&H Random patch](docs/screenshot.png)
 
 ## Quick start
