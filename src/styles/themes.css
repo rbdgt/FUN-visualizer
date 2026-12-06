@@ -1,5 +1,6 @@
 :root,
 [data-theme="studio"] {
+  color-scheme: dark;
   --bg-app: #0b0f17;
   --bg-panel: #131a26;
   --bg-input: #1c2536;
@@ -7,6 +8,7 @@
   --text-primary: #f1f5f9;
   --text-muted: #94a3b8;
   --accent-primary: #38bdf8;
+  --accent-contrast: #0b0f17;
   --trace-a: #22d3ee;   /* Cyan */
   --trace-b: #fbbf24;   /* Amber */
   --trace-y: #f472b6;   /* Magenta/Pink */
@@ -21,23 +23,28 @@
   --radius-ui: 8px;
 }
 
+/*
+ * K2 series LCD: dark blue characters on a light panel, with the grey-blue casing
+ * around it. Traces use 700-level hues so they stay legible on a near-white screen.
+ */
 [data-theme="k2000"] {
-  --bg-app: #1b1e24;
-  --bg-panel: #0d3b3e;
-  --bg-input: #08292b;
-  --border-subtle: #2dd4bf;
-  --text-primary: #a7f3d0;
-  --text-muted: #5eead4;
-  --accent-primary: #6ee7b7;
-  --trace-a: #67e8f9;
-  --trace-b: #fde047;
-  --trace-y: #ffffff;
-  /* Same output hues as the studio theme; none of them collide with A or B. */
-  --trace-fun1: #ef4444;
-  --trace-fun2: #4ade80;
-  --trace-fun3: #a78bfa;
-  --trace-fun4: #f472b6;
-  --grid-line: rgba(94, 234, 212, 0.22);
+  color-scheme: light;
+  --bg-app: #c2d0e0;
+  --bg-panel: #eef4fa;
+  --bg-input: #ffffff;
+  --border-subtle: #9db3c9;
+  --text-primary: #0a2a4a;
+  --text-muted: #4a6b8a;
+  --accent-primary: #1d4ed8;
+  --accent-contrast: #ffffff;
+  --trace-a: #0e7490;
+  --trace-b: #b45309;
+  --trace-y: #be185d;
+  --trace-fun1: #b91c1c;
+  --trace-fun2: #15803d;
+  --trace-fun3: #6d28d9;
+  --trace-fun4: #be185d;
+  --grid-line: rgba(10, 42, 74, 0.16);
   --font-sans: 'JetBrains Mono', ui-monospace, monospace;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --radius-ui: 2px;

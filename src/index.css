@@ -12,7 +12,6 @@ body {
   background-color: var(--bg-app);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -26,5 +25,5 @@ body {
 
 ::selection {
   background-color: var(--accent-primary);
-  color: var(--bg-app);
+  color: var(--accent-contrast);
 }

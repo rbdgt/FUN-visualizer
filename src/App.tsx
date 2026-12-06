@@ -6,10 +6,17 @@ import { Oscilloscope } from './components/Oscilloscope'
 import { SourcesPanel } from './components/SourcesPanel'
 import { FunEngine } from './engine/engine'
 import type { EngineSnapshot } from './engine/engine'
-import { DEFAULT_SLOT_CONFIGS, FUN_EQUATION_MAP } from './engine/funCatalog'
+import { DEFAULT_SLOT_CONFIGS } from './engine/funCatalog'
+import {
+  parsePatch,
+  patchFileName,
+  serializePatch,
+  validateSlots,
+  validateSources,
+} from './engine/patchFile'
+import type { Patch } from './engine/patchFile'
 import { CUSTOM_PRESET_ID, PRESET_MAP, PRESETS } from './engine/presets'
 import { createSourcesConfig } from './engine/sources'
-import { SIGNAL_SOURCE_MAP } from './engine/synthModels'
 import type {
   FunEquationId,
   FunSlotConfig,
@@ -36,21 +43,13 @@ function loadStored(): StoredState | null {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<StoredState>
-    if (!parsed || !Array.isArray(parsed.slots) || !parsed.sources) return null
-    if (!parsed.sources.controllers || !parsed.sources.lfo1 || !parsed.sources.env) return null
-
-    const slots = parsed.slots.filter(
-      (slot) =>
-        slot &&
-        FUN_EQUATION_MAP.has(slot.equationId) &&
-        SIGNAL_SOURCE_MAP.has(slot.inputA) &&
-        SIGNAL_SOURCE_MAP.has(slot.inputB),
-    )
-    if (slots.length !== 4) return null
+    const slots = validateSlots(parsed?.slots)
+    const sources = validateSources(parsed?.sources)
+    if (!slots || !sources) return null
 
     return {
       slots,
-      sources: parsed.sources,
+      sources,
       theme: parsed.theme === 'k2000' ? 'k2000' : 'studio',
       timebaseMs: typeof parsed.timebaseMs === 'number' ? parsed.timebaseMs : 250,
       presetId: typeof parsed.presetId === 'string' ? parsed.presetId : CUSTOM_PRESET_ID,
@@ -77,6 +76,13 @@ function App() {
   const [timebaseMs, setTimebaseMs] = useState(() => boot?.timebaseMs ?? 250)
   const [presetId, setPresetId] = useState(() => boot?.presetId ?? CUSTOM_PRESET_ID)
   const [snapshot, setSnapshot] = useState<EngineSnapshot>(() => engine.snapshot())
+  const [patchNotice, setPatchNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!patchNotice) return
+    const id = window.setTimeout(() => setPatchNotice(null), 4000)
+    return () => window.clearTimeout(id)
+  }, [patchNotice])
 
   useEffect(() => {
     engine.setFrozen(frozen)
@@ -163,6 +169,46 @@ function App() {
     [engine],
   )
 
+  const handleSavePatch = useCallback(() => {
+    const preset = PRESET_MAP.get(presetId)
+    const patch: Patch = {
+      name: preset?.name ?? 'Custom patch',
+      slots,
+      sources,
+      presetId,
+    }
+    const fileName = patchFileName(patch)
+    const blob = new Blob([serializePatch(patch)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = fileName
+    link.click()
+    URL.revokeObjectURL(url)
+    setPatchNotice(`Saved ${fileName}`)
+  }, [presetId, slots, sources])
+
+  const handleLoadPatch = useCallback(
+    async (file: File) => {
+      try {
+        const patch = parsePatch(await file.text())
+        if (!patch) {
+          setPatchNotice('Not a valid FUN patch file')
+          return
+        }
+        setSlots(patch.slots)
+        setSources(patch.sources)
+        setPresetId(PRESET_MAP.has(patch.presetId) ? patch.presetId : CUSTOM_PRESET_ID)
+        engine.reset()
+        setSnapshot(engine.snapshot())
+        setPatchNotice(`Loaded ${patch.name}`)
+      } catch {
+        setPatchNotice('Could not read that file')
+      }
+    },
+    [engine],
+  )
+
   const handleReset = useCallback(() => {
     engine.reset()
     setSnapshot(engine.snapshot())
@@ -182,6 +228,9 @@ function App() {
         presetId={presetId}
         presets={PRESETS}
         onPresetChange={handlePresetChange}
+        onSavePatch={handleSavePatch}
+        onLoadPatch={handleLoadPatch}
+        patchNotice={patchNotice}
       />
 
       <main className="grid min-h-0 flex-1 gap-3 overflow-hidden p-3 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)]">

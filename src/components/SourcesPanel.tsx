@@ -251,7 +251,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               aria-pressed={config.gate}
               className={`rounded-[var(--radius-ui)] border px-2.5 py-1 text-[11px] font-medium ${
                 config.gate
-                  ? 'border-[color:var(--accent-primary)] bg-[color:var(--accent-primary)] text-[color:var(--bg-app)]'
+                  ? 'border-[color:var(--accent-primary)] bg-[color:var(--accent-primary)] text-[color:var(--accent-contrast)]'
                   : 'border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] text-[color:var(--text-muted)]'
               }`}
             >

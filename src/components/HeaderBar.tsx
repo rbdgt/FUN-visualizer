@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useRef } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import { FUN_EQUATIONS } from '../engine/funCatalog'
 
 export type ThemeId = 'studio' | 'k2000'
@@ -17,6 +18,9 @@ interface HeaderBarProps {
   presetId: string
   presets: { id: string; name: string }[]
   onPresetChange: (id: string) => void
+  onSavePatch: () => void
+  onLoadPatch: (file: File) => void
+  patchNotice: string | null
 }
 
 function Chip({
@@ -38,7 +42,7 @@ function Chip({
       aria-pressed={active}
       className={`rounded-[var(--radius-ui)] border px-2.5 py-1 text-xs font-medium transition-colors ${
         active
-          ? 'border-[color:var(--accent-primary)] bg-[color:var(--accent-primary)] text-[color:var(--bg-app)]'
+          ? 'border-[color:var(--accent-primary)] bg-[color:var(--accent-primary)] text-[color:var(--accent-contrast)]'
           : 'border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)]'
       }`}
     >
@@ -59,7 +63,17 @@ export function HeaderBar({
   presetId,
   presets,
   onPresetChange,
+  onSavePatch,
+  onLoadPatch,
+  patchNotice,
 }: HeaderBarProps) {
+  const fileRef = useRef<HTMLInputElement | null>(null)
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (file) onLoadPatch(file)
+  }
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] px-4 py-3">
       <div className="mr-auto">
@@ -112,6 +126,27 @@ export function HeaderBar({
         <Chip active={false} onClick={onReset} title="Clear states and traces">
           Reset
         </Chip>
+        <Chip active={false} onClick={onSavePatch} title="Download the current patch as JSON">
+          Save
+        </Chip>
+        <Chip
+          active={false}
+          onClick={() => fileRef.current?.click()}
+          title="Load a patch JSON file"
+        >
+          Load
+        </Chip>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={handleFileChange}
+          aria-label="Load patch file"
+        />
+        {patchNotice ? (
+          <span className="text-[11px] text-[color:var(--accent-primary)]">{patchNotice}</span>
+        ) : null}
         <span className="tabular w-20 text-right text-[11px] text-[color:var(--text-muted)]">
           {(elapsedMs / 1000).toFixed(2)}s
         </span>
