@@ -227,3 +227,81 @@ export type FunEquationId =
   | 'diode_a_minus_b_plus_025'
   | 'diode_a_minus_b_minus_025'
 
+/** Shapes offered by the visualizer's virtual LFOs. */
+export type LfoWaveform = 'sine' | 'triangle' | 'square' | 'sawUp' | 'sawDown' | 'sampleHold'
+
+export interface LfoConfig {
+  waveform: LfoWaveform
+  /** 0.05 .. 20 Hz (clamped by the engine). */
+  rateHz: number
+  /** true: -1..+1, false: 0..+1. */
+  bipolar: boolean
+  /** Cycle offset in 0..1, applied before shaping. */
+  phaseOffset: number
+}
+
+export interface EnvelopeConfig {
+  attackSec: number
+  decaySec: number
+  /** 0..1 */
+  sustainLevel: number
+  releaseSec: number
+  /** true: -1..+1, false: 0..+1. */
+  bipolar: boolean
+}
+
+/** Virtual controllers shared by every FUN slot. */
+export interface ControllerConfig {
+  pwheel: number
+  mwheel: number
+  mpress: number
+  data: number
+  foot: number
+}
+
+export interface SourcesConfig {
+  manualA: number
+  manualB: number
+  controllers: ControllerConfig
+  lfo1: LfoConfig
+  lfo2: LfoConfig
+  env: EnvelopeConfig
+  /** Envelope gate: true runs attack/decay/sustain, false releases. */
+  gate: boolean
+  /** Tempo used by the GPhas1 source. */
+  tempoBpm: number
+}
+
+/** Every source id that is not a FUN slot. */
+export type FixedSourceId = Exclude<SignalSourceId, FunSlotId>
+
+/** Current value of every non-FUN source, in control units. */
+export type SourceValues = Record<FixedSourceId, number>
+
+export type EnvelopeStage = 'idle' | 'attack' | 'decay' | 'sustain' | 'release'
+
+export interface LfoState {
+  /** Normalised phase, 0..1. */
+  phase: number
+  /** Sample & hold latch. */
+  held: number
+  /** xorshift32 state so runs stay reproducible. */
+  rng: number
+}
+
+export interface EnvelopeState {
+  stage: EnvelopeStage
+  level: number
+}
+
+/** Mutable state of the source rack. */
+export interface SourceState {
+  timeSec: number
+  lfo1: LfoState
+  lfo2: LfoState
+  env: EnvelopeState
+  /** GPhas1 phase, 0..1. */
+  gphasPhase: number
+}
+
+
