@@ -14,6 +14,9 @@ interface HeaderBarProps {
   theme: ThemeId
   onThemeChange: (theme: ThemeId) => void
   elapsedMs: number
+  presetId: string
+  presets: { id: string; name: string }[]
+  onPresetChange: (id: string) => void
 }
 
 function Chip({
@@ -53,6 +56,9 @@ export function HeaderBar({
   theme,
   onThemeChange,
   elapsedMs,
+  presetId,
+  presets,
+  onPresetChange,
 }: HeaderBarProps) {
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] px-4 py-3">
@@ -64,6 +70,24 @@ export function HeaderBar({
           {FUN_EQUATIONS.length} K2000/K2500 equations · 1 ms tick · 20 ms FUN latch
         </p>
       </div>
+
+      <label className="flex items-center gap-2">
+        <span className="text-[11px] uppercase tracking-wider text-[color:var(--text-muted)]">
+          Patch
+        </span>
+        <select
+          value={presetId}
+          onChange={(event) => onPresetChange(event.target.value)}
+          className="rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] px-2 py-1 text-xs text-[color:var(--text-primary)]"
+        >
+          <option value="custom">Custom</option>
+          {presets.map((preset) => (
+            <option key={preset.id} value={preset.id}>
+              {preset.name}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <div className="flex items-center gap-2">
         <span className="text-[11px] uppercase tracking-wider text-[color:var(--text-muted)]">

@@ -11,6 +11,7 @@
  * polarity (ENV2/ENV3 bipolar, AMPENV unipolar).
  */
 import type {
+  ControllerConfig,
   EnvelopeConfig,
   EnvelopeState,
   LfoConfig,
@@ -45,7 +46,12 @@ export function createEnvelopeConfig(overrides: Partial<EnvelopeConfig> = {}): E
   return { ...base, ...overrides }
 }
 
-export function createSourcesConfig(overrides: Partial<SourcesConfig> = {}): SourcesConfig {
+/** Partial overrides, with the controller block also allowed to be partial. */
+export interface SourcesConfigOverrides extends Omit<Partial<SourcesConfig>, 'controllers'> {
+  controllers?: Partial<ControllerConfig>
+}
+
+export function createSourcesConfig(overrides: SourcesConfigOverrides = {}): SourcesConfig {
   const base: SourcesConfig = {
     manualA: 0,
     manualB: 0,

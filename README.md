@@ -1,75 +1,95 @@
-# React + TypeScript + Vite
+# Kurzweil V.A.S.T. FUN Visualizer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A browser oscilloscope for the **FUN** (function) system inside Kurzweil's V.A.S.T. synthesis
+engine. Four chainable function slots, each taking two control signals and one of the
+instrument's real equations, evaluated on a deterministic clock and drawn as live traces.
 
-Currently, two official plugins are available:
+Everything the app offers exists on the hardware. The equation set was transcribed from
+the **K2500 Performance Guide, chapter 16** (`RESOURCES/K25 Performance Guide.pdf`,
+printed pages 16-2 … 16-16) — see [`docs/fun-research.md`](docs/fun-research.md) for
+what was extracted and what is still open.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Quick start
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run typecheck  # tsc, strict
+npm test           # vitest, 44 tests
+npm run lint
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Space bar toggles freeze; everything else is on screen.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## What it models
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+**49 FUN equations**, grouped exactly as chapter 16 groups them: weighted sums,
+multipliers, rectified, compare, `Quantize b to a`, `lowpass`/`hipass`, `b / (1 - a)`,
+recursive (`a(b-y)`, `(a + b)^2`), `sin`/`cos`/`tri`, the five warps (`warp1`–`warp4`,
+`warp8`), `a AND b` / `a OR b`, the six sawtooth LFOs, the five chaotic LFOs, the four
+sample/track equations and the five diode variants.
+
+**Hardware behaviour that the model reproduces**
+
+| Behaviour | Source | Implementation |
+| --- | --- | --- |
+| FUNs are re-evaluated every **20 ms**; `y` starts at 0 | p.16-8 | 1 ms engine tick, outputs latched every 20th tick (`CONTROL_DIVIDER`) |
+| Evaluation order is **FUN1 → FUN4** | p.16-16 | Slots evaluated in order; a FUN used as an input reads the *previous* value unless it is earlier in the chain, which costs one cycle of delay |
+| TRUE means **greater than +.5** | pp.16-12/16-13 | `isTrue()` in `src/engine/math.ts` |
+| `OFF = 0`, `ON = +1` | p.16-12, p.16-15 | `off` / `on` sources |
+| `a * 10^b` is really `a × 10^(2b) / 100` | p.16-5 | `a_times_10_pow_b` |
+| `Quantize b to a` step count depends on **input b's polarity** | p.16-6 table | 1…16 steps unipolar, 1…8 bipolar; sources carry a `bipolar`/`unipolar` tag |
+| The six `ramp(f=…)` equations are **free-running sawtooth LFOs** (25 × the combination, sign = direction) | p.16-13 | Phase advances every 1 ms tick so the waveform stays smooth |
+| `warp3` XORs the 16-bit values, `warp4` compares b with its previous value, `warp8` wraps | pp.16-11/16-12 | Implemented; curves that the manual only describes are flagged `precision: 'approximate'` |
+
+Every output is clamped to `[-1, +1]`, and `NaN`/`Infinity` collapse instead of
+propagating. Equations that do not exist on the instrument (extra comparators, gate XOR,
+triggered ramps, unlisted mixers) are deliberately **not** in the list.
+
+## Architecture
 
 ```
+src/
+├── engine/                 # pure math: no React, no DOM, no Web Audio
+│   ├── types.ts            # SignalSourceId, FunState, FunDefinition, FunEquationId (49 ids)
+│   ├── constants.ts        # 1 ms tick, 20 ms control interval, buffer capacity
+│   ├── math.ts             # clamping, ±2 wrap, logic threshold, int16 helpers
+│   ├── funDefinitions.ts   # labels, descriptions, categories, provenance per equation
+│   ├── funEquations.ts     # the 49 implementations
+│   ├── funCatalog.ts       # joins the two above; category groups; default patch
+│   ├── sources.ts          # LFOs, GPhas1, ADSR, controllers
+│   ├── synthModels.ts      # per-model equation availability + source polarity table
+│   ├── presets.ts          # hardware-plausible example patches
+│   ├── engine.ts           # FunEngine: fixed-rate evaluator + ring buffers
+│   └── __tests__/          # 44 tests across catalog, sources and engine
+├── components/             # HeaderBar, SourcesPanel, FunRack/FunCard, Oscilloscope
+├── hooks/useEngineLoop.ts  # requestAnimationFrame → engine.advance() → draw
+└── styles/themes.css       # studio (default) and k2000 token sets
+```
+
+React holds **configuration only**. The engine lives in a `useState` instance, keeps its
+state in plain objects and `Float32Array` ring buffers, and is driven from a single rAF
+loop. Numeric readouts are refreshed at 15 Hz so 60 fps rendering never waits on React.
+
+## Adding an equation or a synth model
+
+1. Add the id to `FunEquationId` in `src/engine/types.ts`, then an implementation in
+   `funEquations.ts` and a metadata entry in `funDefinitions.ts` (the compiler rejects a
+   mismatch between the two).
+2. Tag `models: [...]` with the instruments the equation is confirmed on.
+3. Add tests: boundary inputs, clamping, any stateful behaviour, and a citation check.
+4. Record the manual page in `docs/fun-research.md`.
+
+## Status / roadmap
+
+- [x] K2000/K2500 equation set, sources, engine, UI, presets, persistence
+- [ ] Audio preview (deliberately deferred; `engine.snapshot()` is the seam — a simple
+      oscillator + gain + limiter subscriber is the intended first step)
+- [ ] K2600 / K2661 / K2700 / K20 Series / PC3 / PC4 equation sets (need manuals or the
+      free desktop editors' FUN dropdowns)
+- [ ] Per-card sparklines, MIDI input, patch import/export
+
+Not affiliated with or endorsed by Kurzweil Music Systems. V.A.S.T. and Kurzweil are
+trademarks of their respective owners; the manuals are used here as reference material
+only and are not distributed with this repository.
