@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { FUN_EQUATIONS } from '../engine/funCatalog'
 
-export type ThemeId = 'studio' | 'k2000'
+export type ThemeId = 'studio' | 'retro'
 
 const TIMEBASE_OPTIONS = [50, 100, 250, 500, 1000, 2000] as const
 
@@ -159,8 +159,8 @@ export function HeaderBar({
         <Chip active={theme === 'studio'} onClick={() => onThemeChange('studio')}>
           Studio
         </Chip>
-        <Chip active={theme === 'k2000'} onClick={() => onThemeChange('k2000')}>
-          K2000
+        <Chip active={theme === 'retro'} onClick={() => onThemeChange('retro')}>
+          Retro
         </Chip>
       </div>
     </header>

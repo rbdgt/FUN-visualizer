@@ -24,10 +24,11 @@
 }
 
 /*
- * K2 series LCD: dark blue characters on a light panel, with the grey-blue casing
- * around it. Traces use 700-level hues so they stay legible on a near-white screen.
+ * "Retro" - modelled on the K2 series LCD: dark blue characters on a light panel, with the
+ * grey-blue casing around it. Traces use 700-level hues so they stay legible on a
+ * near-white screen.
  */
-[data-theme="k2000"] {
+[data-theme="retro"] {
   color-scheme: light;
   --bg-app: #c2d0e0;
   --bg-panel: #eef4fa;

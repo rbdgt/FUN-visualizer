@@ -73,7 +73,7 @@ src/
 │   └── __tests__/          # 44 tests across catalog, sources and engine
 ├── components/             # HeaderBar, SourcesPanel, FunRack/FunCard, Oscilloscope
 ├── hooks/useEngineLoop.ts  # requestAnimationFrame → engine.advance() → draw
-└── styles/themes.css       # studio (default) and k2000 token sets
+└── styles/themes.css       # studio (default) and retro (LCD) token sets
 ```
 
 React holds **configuration only**. The engine lives in a `useState` instance, keeps its

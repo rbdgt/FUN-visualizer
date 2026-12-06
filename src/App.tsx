@@ -47,10 +47,13 @@ function loadStored(): StoredState | null {
     const sources = validateSources(parsed?.sources)
     if (!slots || !sources) return null
 
+    const storedTheme: string = typeof parsed.theme === 'string' ? parsed.theme : ''
+
     return {
       slots,
       sources,
-      theme: parsed.theme === 'k2000' ? 'k2000' : 'studio',
+      // "k2000" is this theme's pre-rename id; map it so old sessions still load.
+      theme: storedTheme === 'retro' || storedTheme === 'k2000' ? 'retro' : 'studio',
       timebaseMs: typeof parsed.timebaseMs === 'number' ? parsed.timebaseMs : 250,
       presetId: typeof parsed.presetId === 'string' ? parsed.presetId : CUSTOM_PRESET_ID,
     }

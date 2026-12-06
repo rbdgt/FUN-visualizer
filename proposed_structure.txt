@@ -8,7 +8,7 @@ kurzweil-fun-visualizer/
     ├── main.tsx
     ├── App.tsx
     ├── styles/
-    │   └── themes.css                 # studio (default) & k2000 semantic tokens
+    │   └── themes.css                 # studio (default) & retro semantic tokens
     ├── engine/
     │   ├── types.ts                   # Signal sources, FunState, FunSlotId, EngineSnapshot
     │   ├── math.ts                    # Bipolar clamp [-1, 1], NaN/Inf guards, edge helpers
@@ -21,7 +21,7 @@ kurzweil-fun-visualizer/
     ├── audio/
     │   └── synthPreview.ts            # Web Audio API synth + limiter routed to FUN output
     └── components/
-        ├── HeaderBar.tsx              # Run/Freeze, Timebase, Theme toggle (Studio/K2000), Audio toggle
+        ├── HeaderBar.tsx              # Run/Freeze, Timebase, Theme toggle (Studio/Retro), Audio toggle
         ├── SourcesPanel.tsx           # Manual sliders/inputs, LFO 1 & 2, ADSR Gate trigger
         ├── FunRack.tsx                # 4 chainable FUN cards (FUN1–FUN4)
         ├── FunCard.tsx                # Input A/B selectors, FUN equation dropdown, mini sparkline
