@@ -27,3 +27,8 @@ dist-ssr
 # See docs/fun-research.md for what was extracted from them.
 /RESOURCES/
 
+# Local environment files - never commit secrets
+.env
+.env.*
+!.env.example
+

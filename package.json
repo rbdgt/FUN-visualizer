@@ -1,7 +1,18 @@
 {
   "name": "fun-visualizer",
+  "version": "0.1.0",
   "private": true,
-  "version": "0.0.0",
+  "description": "Oscilloscope visualiser for the Kurzweil V.A.S.T. FUN system: 49 documented equations, four chainable slots, deterministic 20 ms evaluation.",
+  "license": "MIT",
+  "author": "Robin De Groote",
+  "homepage": "https://rbdgt.github.io/FUN-visualizer/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rbdgt/FUN-visualizer.git"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

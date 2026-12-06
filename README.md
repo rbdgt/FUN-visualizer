@@ -11,13 +11,17 @@ what was extracted and what is still open.
 
 **Live demo:** https://rbdgt.github.io/FUN-visualizer/
 
+![FUN Visualizer running the S&H Random patch](docs/screenshot.png)
+
 ## Quick start
+
+Node **20.19+** or **22.12+** is required (Vite 8).
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
 npm run typecheck  # tsc, strict
-npm test           # vitest, 44 tests
+npm test           # vitest, 62 tests
 npm run lint
 npm run build
 ```
@@ -109,6 +113,11 @@ A custom domain later only needs the `CNAME` file and that variable removed.
       free desktop editors' FUN dropdowns)
 - [ ] Per-card sparklines, MIDI input, patch import/export
 
+## License
+
+MIT — see [LICENSE](LICENSE). The Kurzweil manuals used as reference are **not**
+distributed with this repository or with the built site; `docs/fun-research.md` cites
+what was transcribed and what is still open.
+
 Not affiliated with or endorsed by Kurzweil Music Systems. V.A.S.T. and Kurzweil are
-trademarks of their respective owners; the manuals are used here as reference material
-only and are not distributed with this repository.
+trademarks of their respective owners.
