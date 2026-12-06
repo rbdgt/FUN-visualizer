@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { TICK_MS } from '../engine/constants'
+import { SLOT_IDS } from '../engine/engine'
+import type { FunEngine } from '../engine/engine'
+import type { FunSlotId } from '../engine/types'
+import { useEngineLoop } from '../hooks/useEngineLoop'
+
+type TraceKey = 'a' | 'b' | FunSlotId
+
+const FALLBACK_COLORS: Record<TraceKey, string> = {
+  a: '#22d3ee',
+  b: '#fbbf24',
+  fun1: '#38bdf8',
+  fun2: '#f472b6',
+  fun3: '#a3e635',
+  fun4: '#c084fc',
+}
+
+const TRACE_LABELS: Record<TraceKey, string> = {
+  a: 'A',
+  b: 'B',
+  fun1: 'Y1',
+  fun2: 'Y2',
+  fun3: 'Y3',
+  fun4: 'Y4',
+}
+
+interface OscilloscopeProps {
+  engine: FunEngine
+  timebaseMs: number
+  theme: string
+}
+
+function readPalette(): Record<TraceKey, string> {
+  if (typeof window === 'undefined') return FALLBACK_COLORS
+  const styles = getComputedStyle(document.documentElement)
+  const pick = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback
+  return {
+    a: pick('--trace-a', FALLBACK_COLORS.a),
+    b: pick('--trace-b', FALLBACK_COLORS.b),
+    fun1: pick('--trace-fun1', FALLBACK_COLORS.fun1),
+    fun2: pick('--trace-fun2', FALLBACK_COLORS.fun2),
+    fun3: pick('--trace-fun3', FALLBACK_COLORS.fun3),
+    fun4: pick('--trace-fun4', FALLBACK_COLORS.fun4),
+  }
+}
+
+export function Oscilloscope({ engine, timebaseMs, theme }: OscilloscopeProps) {
+  const wrapRef = useRef<HTMLDivElement | null>(null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const sizeRef = useRef({ width: 0, height: 0 })
+
+  const [colors, setColors] = useState<{ palette: Record<TraceKey, string>; grid: string }>({
+    palette: FALLBACK_COLORS,
+    grid: 'rgba(148, 163, 184, 0.14)',
+  })
+
+  const [focus, setFocus] = useState<FunSlotId>('fun1')
+  const [show, setShow] = useState<Record<TraceKey, boolean>>({
+    a: true,
+    b: false,
+    fun1: true,
+    fun2: true,
+    fun3: false,
+    fun4: false,
+  })
+
+  useEffect(() => {
+    // Read the theme tokens after the parent has applied data-theme for this render.
+    const frame = requestAnimationFrame(() => {
+      const styles = getComputedStyle(document.documentElement)
+      setColors({
+        palette: readPalette(),
+        grid: styles.getPropertyValue('--grid-line').trim() || 'rgba(148, 163, 184, 0.14)',
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [theme])
+
+  useEffect(() => {
+    const wrap = wrapRef.current
+    const canvas = canvasRef.current
+    if (!wrap || !canvas) return
+
+    const resize = () => {
+      const rect = wrap.getBoundingClientRect()
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      sizeRef.current = { width: rect.width, height: rect.height }
+      canvas.width = Math.max(1, Math.round(rect.width * dpr))
+      canvas.height = Math.max(1, Math.round(rect.height * dpr))
+      canvas.style.width = `${rect.width}px`
+      canvas.style.height = `${rect.height}px`
+      const ctx = canvas.getContext('2d')
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(wrap)
+    return () => observer.disconnect()
+  }, [])
+
+  const draw = useCallback(
+    (eng: FunEngine) => {
+      const canvas = canvasRef.current
+      if (!canvas) return
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      const { width, height } = sizeRef.current
+      if (width <= 1 || height <= 1) return
+
+      const { palette, grid } = colors
+      ctx.clearRect(0, 0, width, height)
+
+      // Grid: zero line, +/-0.5 lines and eight vertical divisions.
+      ctx.strokeStyle = grid
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      for (let i = 1; i < 8; i += 1) {
+        const x = Math.round((width * i) / 8) + 0.5
+        ctx.moveTo(x, 0)
+        ctx.lineTo(x, height)
+      }
+      for (const value of [-0.5, 0, 0.5]) {
+        const y = Math.round(((1 - value) / 2) * height) + 0.5
+        ctx.moveTo(0, y)
+        ctx.lineTo(width, y)
+      }
+      ctx.stroke()
+
+      const samples = Math.max(2, Math.round(timebaseMs / TICK_MS))
+
+      const stroke = (data: Float32Array, color: string) => {
+        if (data.length < 2) return
+        ctx.strokeStyle = color
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        const scale = width / (data.length - 1)
+        for (let i = 0; i < data.length; i += 1) {
+          const x = i * scale
+          const y = ((1 - data[i]) / 2) * height
+          if (i === 0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+      }
+
+      if (show.a) stroke(eng.readTrace(focus, 'a', samples), palette.a)
+      if (show.b) stroke(eng.readTrace(focus, 'b', samples), palette.b)
+      for (const slotId of SLOT_IDS) {
+        if (show[slotId]) stroke(eng.readTrace(slotId, 'y', samples), palette[slotId])
+      }
+    },
+    [colors, focus, show, timebaseMs],
+  )
+
+  useEngineLoop(engine, draw)
+
+  const toggle = (key: TraceKey) => setShow((current) => ({ ...current, [key]: !current[key] }))
+  return (
+    <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-auto text-xs font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">
+          Oscilloscope · {timebaseMs} ms window
+        </h2>
+
+        {(['a', 'b'] as TraceKey[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => toggle(key)}
+            aria-pressed={show[key]}
+            className="rounded-[var(--radius-ui)] border px-2 py-0.5 text-[11px] font-medium"
+            style={{
+              borderColor: colors.palette[key],
+              color: colors.palette[key],
+              opacity: show[key] ? 1 : 0.4,
+            }}
+            title={`Show input ${key.toUpperCase()} of ${focus.toUpperCase()}`}
+          >
+            {TRACE_LABELS[key]}
+          </button>
+        ))}
+
+        <select
+          value={focus}
+          onChange={(event) => setFocus(event.target.value as FunSlotId)}
+          aria-label="Slot whose inputs are displayed"
+          className="rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] px-2 py-0.5 text-[11px] text-[color:var(--text-primary)]"
+        >
+          {SLOT_IDS.map((slotId) => (
+            <option key={slotId} value={slotId}>
+              {slotId.toUpperCase()} inputs
+            </option>
+          ))}
+        </select>
+
+        {SLOT_IDS.map((slotId) => (
+          <button
+            key={slotId}
+            type="button"
+            onClick={() => toggle(slotId)}
+            aria-pressed={show[slotId]}
+            className="rounded-[var(--radius-ui)] border px-2 py-0.5 text-[11px] font-medium"
+            style={{
+              borderColor: colors.palette[slotId],
+              color: colors.palette[slotId],
+              opacity: show[slotId] ? 1 : 0.4,
+            }}
+            title={`Show ${slotId.toUpperCase()} output`}
+          >
+            {TRACE_LABELS[slotId]}
+          </button>
+        ))}
+      </div>
+
+      <div ref={wrapRef} className="relative min-h-[220px] w-full flex-1 overflow-hidden">
+        <canvas ref={canvasRef} className="absolute inset-0" role="img" aria-label="FUN traces" />
+      </div>
+    </section>
+  )
+}

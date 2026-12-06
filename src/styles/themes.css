@@ -10,6 +10,10 @@
   --trace-a: #22d3ee;   /* Cyan */
   --trace-b: #fbbf24;   /* Amber */
   --trace-y: #f472b6;   /* Magenta/Pink */
+  --trace-fun1: #38bdf8;
+  --trace-fun2: #f472b6;
+  --trace-fun3: #a3e635;
+  --trace-fun4: #c084fc;
   --grid-line: rgba(148, 163, 184, 0.14);
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -27,6 +31,10 @@
   --trace-a: #67e8f9;
   --trace-b: #fde047;
   --trace-y: #ffffff;
+  --trace-fun1: #6ee7b7;
+  --trace-fun2: #67e8f9;
+  --trace-fun3: #fde047;
+  --trace-fun4: #f9a8d4;
   --grid-line: rgba(94, 234, 212, 0.22);
   --font-sans: 'JetBrains Mono', ui-monospace, monospace;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
