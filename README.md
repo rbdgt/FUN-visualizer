@@ -9,6 +9,8 @@ the **K2500 Performance Guide, chapter 16** (`RESOURCES/K25 Performance Guide.pd
 printed pages 16-2 … 16-16) — see [`docs/fun-research.md`](docs/fun-research.md) for
 what was extracted and what is still open.
 
+**Live demo:** https://rbdgt.github.io/FUN-visualizer/
+
 ## Quick start
 
 ```bash
@@ -80,6 +82,17 @@ loop. Numeric readouts are refreshed at 15 Hz so 60 fps rendering never waits on
 2. Tag `models: [...]` with the instruments the equation is confirmed on.
 3. Add tests: boundary inputs, clamping, any stateful behaviour, and a citation check.
 4. Record the manual page in `docs/fun-research.md`.
+
+## Deployment
+
+Every push to `main` builds and publishes to GitHub Pages through
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml); lint, typecheck and the
+test suite must pass before anything is published. In the repository settings, Pages must
+have its source set to **GitHub Actions**.
+
+Project pages are served from a sub-path, so the workflow builds with
+`BASE_PATH=/FUN-visualizer/`; local development and `npm run build` stay at the site root.
+A custom domain later only needs the `CNAME` file and that variable removed.
 
 ## Status / roadmap
 
