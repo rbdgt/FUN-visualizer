@@ -10,11 +10,18 @@ type TraceKey = 'a' | 'b' | FunSlotId
 const FALLBACK_COLORS: Record<TraceKey, string> = {
   a: '#22d3ee',
   b: '#fbbf24',
-  fun1: '#38bdf8',
-  fun2: '#f472b6',
-  fun3: '#a3e635',
-  fun4: '#c084fc',
+  fun1: '#ef4444',
+  fun2: '#4ade80',
+  fun3: '#a78bfa',
+  fun4: '#f472b6',
 }
+
+/**
+ * Line weight also encodes the family: inputs are thin, FUN outputs are thick, so an
+ * input and an output stay distinguishable even when their hues are close.
+ */
+const INPUT_WIDTH = 1.25
+const OUTPUT_WIDTH = 2
 
 const TRACE_LABELS: Record<TraceKey, string> = {
   a: 'A',
@@ -130,14 +137,14 @@ export function Oscilloscope({ engine, timebaseMs, theme }: OscilloscopeProps) {
 
       const samples = Math.max(2, Math.round(timebaseMs / TICK_MS))
 
-      const stroke = (data: Float32Array, color: string) => {
+      const stroke = (data: Float32Array, color: string, lineWidth: number) => {
         if (data.length < 2) return
         ctx.strokeStyle = color
-        ctx.lineWidth = 1.5
+        ctx.lineWidth = lineWidth
         ctx.beginPath()
-        const scale = width / (data.length - 1)
+        const step = width / (data.length - 1)
         for (let i = 0; i < data.length; i += 1) {
-          const x = i * scale
+          const x = i * step
           const y = ((1 - data[i]) / 2) * height
           if (i === 0) ctx.moveTo(x, y)
           else ctx.lineTo(x, y)
@@ -145,10 +152,10 @@ export function Oscilloscope({ engine, timebaseMs, theme }: OscilloscopeProps) {
         ctx.stroke()
       }
 
-      if (show.a) stroke(eng.readTrace(focus, 'a', samples), palette.a)
-      if (show.b) stroke(eng.readTrace(focus, 'b', samples), palette.b)
+      if (show.a) stroke(eng.readTrace(focus, 'a', samples), palette.a, INPUT_WIDTH)
+      if (show.b) stroke(eng.readTrace(focus, 'b', samples), palette.b, INPUT_WIDTH)
       for (const slotId of SLOT_IDS) {
-        if (show[slotId]) stroke(eng.readTrace(slotId, 'y', samples), palette[slotId])
+        if (show[slotId]) stroke(eng.readTrace(slotId, 'y', samples), palette[slotId], OUTPUT_WIDTH)
       }
     },
     [colors, focus, show, timebaseMs],
@@ -173,10 +180,11 @@ export function Oscilloscope({ engine, timebaseMs, theme }: OscilloscopeProps) {
             className="rounded-[var(--radius-ui)] border px-2 py-0.5 text-[11px] font-medium"
             style={{
               borderColor: colors.palette[key],
+              borderWidth: 1,
               color: colors.palette[key],
               opacity: show[key] ? 1 : 0.4,
             }}
-            title={`Show input ${key.toUpperCase()} of ${focus.toUpperCase()}`}
+            title={`Show input ${key.toUpperCase()} of ${focus.toUpperCase()} (thin line)`}
           >
             {TRACE_LABELS[key]}
           </button>
@@ -204,10 +212,11 @@ export function Oscilloscope({ engine, timebaseMs, theme }: OscilloscopeProps) {
             className="rounded-[var(--radius-ui)] border px-2 py-0.5 text-[11px] font-medium"
             style={{
               borderColor: colors.palette[slotId],
+              borderWidth: 2,
               color: colors.palette[slotId],
               opacity: show[slotId] ? 1 : 0.4,
             }}
-            title={`Show ${slotId.toUpperCase()} output`}
+            title={`Show ${slotId.toUpperCase()} output (thick line)`}
           >
             {TRACE_LABELS[slotId]}
           </button>

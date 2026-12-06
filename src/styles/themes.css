@@ -10,10 +10,11 @@
   --trace-a: #22d3ee;   /* Cyan */
   --trace-b: #fbbf24;   /* Amber */
   --trace-y: #f472b6;   /* Magenta/Pink */
-  --trace-fun1: #38bdf8;
-  --trace-fun2: #f472b6;
-  --trace-fun3: #a3e635;
-  --trace-fun4: #c084fc;
+  /* FUN outputs: hues chosen to sit far from --trace-a (cyan) and --trace-b (amber). */
+  --trace-fun1: #ef4444; /* Red    */
+  --trace-fun2: #4ade80; /* Green  */
+  --trace-fun3: #a78bfa; /* Violet */
+  --trace-fun4: #f472b6; /* Pink   */
   --grid-line: rgba(148, 163, 184, 0.14);
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -31,10 +32,11 @@
   --trace-a: #67e8f9;
   --trace-b: #fde047;
   --trace-y: #ffffff;
-  --trace-fun1: #6ee7b7;
-  --trace-fun2: #67e8f9;
-  --trace-fun3: #fde047;
-  --trace-fun4: #f9a8d4;
+  /* Same output hues as the studio theme; none of them collide with A or B. */
+  --trace-fun1: #ef4444;
+  --trace-fun2: #4ade80;
+  --trace-fun3: #a78bfa;
+  --trace-fun4: #f472b6;
   --grid-line: rgba(94, 234, 212, 0.22);
   --font-sans: 'JetBrains Mono', ui-monospace, monospace;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
