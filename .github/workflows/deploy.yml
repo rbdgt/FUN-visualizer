@@ -42,7 +42,12 @@ jobs:
           # Project pages live at /<repo>/; derived so a rename cannot break the deploy.
           BASE_PATH: /${{ github.event.repository.name }}/
 
-      - uses: actions/configure-pages@v6
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+        with:
+          # Lets the workflow turn Pages on (build type: GitHub Actions) if it is ever
+          # disabled, instead of failing with "Get Pages site failed".
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v5
         with:

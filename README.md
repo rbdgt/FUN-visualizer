@@ -87,8 +87,8 @@ loop. Numeric readouts are refreshed at 15 Hz so 60 fps rendering never waits on
 
 Every push to `main` builds and publishes to GitHub Pages through
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml); lint, typecheck and the
-test suite must pass before anything is published. In the repository settings, Pages must
-have its source set to **GitHub Actions**.
+test suite must pass before anything is published. The workflow enables Pages itself
+(`configure-pages` with `enablement: true`), so no manual setup is needed on a fresh fork.
 
 Project pages are served from a sub-path, so the workflow builds with
 `BASE_PATH=/FUN-visualizer/`; local development and `npm run build` stay at the site root.
