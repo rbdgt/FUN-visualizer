@@ -55,6 +55,7 @@ export function createSourcesConfig(overrides: SourcesConfigOverrides = {}): Sou
   const base: SourcesConfig = {
     manualA: 0,
     manualB: 0,
+    velocity: 1,
     controllers: { pwheel: 0, mwheel: 0, mpress: 0, data: 0, foot: 0 },
     lfo1: createLfoConfig(),
     lfo2: createLfoConfig({ waveform: 'triangle', rateHz: 0.25 }),
@@ -134,15 +135,19 @@ export function tickLfo(config: LfoConfig, state: LfoState, dt: number): number 
 /**
  * Advance the ADSR by `dt` seconds and return its clamped output.
  * `gate` true holds attack/decay/sustain; false releases from the current level.
+ * `velocity` (0..+1) caps the attack peak, and the sustain level scales with it, so a
+ * soft "keystroke" never reaches full scale.
  */
 export function tickEnvelope(
   config: EnvelopeConfig,
   state: EnvelopeState,
   dt: number,
   gate: boolean,
+  velocity = 1,
 ): number {
   const step = Number.isFinite(dt) && dt > 0 ? dt : 0
-  const sustain = clampUnit(config.sustainLevel)
+  const peak = clampUnit(velocity)
+  const sustainLevel = clampUnit(config.sustainLevel) * peak
 
   if (!gate) {
     if (state.stage !== 'idle' && state.stage !== 'release') state.stage = 'release'
@@ -160,16 +165,18 @@ export function tickEnvelope(
     const stageBefore = state.stage
     switch (state.stage) {
       case 'attack':
-        state.level = attack <= 0 ? 1 : Math.min(1, state.level + step / attack)
-        if (state.level >= 1) state.stage = 'decay'
+        state.level = attack <= 0 ? peak : Math.min(peak, state.level + step / attack)
+        if (state.level >= peak) state.stage = 'decay'
         break
       case 'decay':
         state.level =
-          decay <= 0 ? sustain : Math.max(sustain, state.level - (step * (1 - sustain)) / decay)
-        if (state.level <= sustain) state.stage = 'sustain'
+          decay <= 0
+            ? sustainLevel
+            : Math.max(sustainLevel, state.level - (step * (peak - sustainLevel)) / decay)
+        if (state.level <= sustainLevel) state.stage = 'sustain'
         break
       case 'sustain':
-        state.level = sustain
+        state.level = sustainLevel
         break
       case 'release':
         state.level = Math.max(0, state.level - (release <= 0 ? 1 : step / release))
@@ -194,7 +201,8 @@ export function tickSources(config: SourcesConfig, state: SourceState, dt: numbe
   const step = Number.isFinite(dt) && dt > 0 ? dt : 0
   const lfo1 = tickLfo(config.lfo1, state.lfo1, step)
   const lfo2 = tickLfo(config.lfo2, state.lfo2, step)
-  const env = tickEnvelope(config.env, state.env, step, config.gate)
+  const velocity = clampUnit(config.velocity)
+  const env = tickEnvelope(config.env, state.env, step, config.gate, velocity)
 
   state.timeSec += step
   const tempo = Math.min(TEMPO_MAX_BPM, Math.max(TEMPO_MIN_BPM, config.tempoBpm))
@@ -205,6 +213,7 @@ export function tickSources(config: SourcesConfig, state: SourceState, dt: numbe
   return {
     off: 0,
     on: 1,
+    velocity,
     manualA: clampBipolar(config.manualA),
     manualB: clampBipolar(config.manualB),
     pwheel: clampBipolar(controllers.pwheel),

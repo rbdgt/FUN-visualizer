@@ -24,6 +24,12 @@ npm run build
 
 Space bar toggles freeze; everything else is on screen.
 
+**Gate and velocity.** The gate button is momentary — press and hold to open it, release to
+close it (it captures the pointer, so dragging off it still releases cleanly). Tick
+**Latch** to turn it into a click-to-toggle. **Velocity** (0…+1, MIDI 127 = +1.000) caps the
+envelope peak, scales the sustain level with it, and is also published as a routable FUN
+input, so `Velocity` can drive a FUN's `a` or `b` directly.
+
 ## What it models
 
 **49 FUN equations**, grouped exactly as chapter 16 groups them: weighted sums,

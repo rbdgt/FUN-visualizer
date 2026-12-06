@@ -89,6 +89,22 @@ describe('patch files', () => {
     expect(validateSources({ manualA: 0 })).toBeNull()
   })
 
+  it('defaults velocity for patches saved before it existed', () => {
+    const legacy = JSON.parse(serializePatch(patch()))
+    delete legacy.sources.velocity
+    expect(parsePatch(JSON.stringify(legacy))?.sources.velocity).toBe(1)
+  })
+
+  it('clamps a hostile velocity', () => {
+    const hostile = JSON.parse(serializePatch(patch()))
+    hostile.sources.velocity = 42
+    expect(parsePatch(JSON.stringify(hostile))?.sources.velocity).toBe(1)
+
+    const negative = JSON.parse(serializePatch(patch()))
+    negative.sources.velocity = -3
+    expect(parsePatch(JSON.stringify(negative))?.sources.velocity).toBe(0)
+  })
+
   it('derives a readable file name', () => {
     expect(patchFileName({ ...patch(), name: 'Feedback Oscillator' })).toBe(
       'fun-patch-feedback-oscillator.json',

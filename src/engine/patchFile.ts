@@ -81,7 +81,10 @@ export function validateSources(value: unknown): SourcesConfig | null {
   }
   if (typeof env.bipolar !== 'boolean') return null
 
-  return value as unknown as SourcesConfig
+  const parsed = value as unknown as SourcesConfig
+  // Patches saved before velocity existed keep working at full velocity.
+  const velocity = isFiniteNumber(value.velocity) ? Math.min(1, Math.max(0, value.velocity)) : 1
+  return { ...parsed, velocity }
 }
 
 export function serializePatch(patch: Patch): string {

@@ -34,6 +34,7 @@ export type FunSlotId = 'fun1' | 'fun2' | 'fun3' | 'fun4'
 export type SignalSourceId =
   | 'off'
   | 'on'
+  | 'velocity'
   | 'manualA'
   | 'manualB'
   | 'mwheel'
@@ -262,6 +263,11 @@ export interface ControllerConfig {
 export interface SourcesConfig {
   manualA: number
   manualB: number
+  /**
+   * Note-on velocity in 0..+1 (MIDI 127 = +1.000). Peaks the envelope and is published
+   * as a routable control source, the way VELOCITY is on the instrument.
+   */
+  velocity: number
   controllers: ControllerConfig
   lfo1: LfoConfig
   lfo2: LfoConfig

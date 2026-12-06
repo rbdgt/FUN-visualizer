@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
 import { formatBipolar } from '../engine/math'
 import type { LfoConfig, LfoWaveform, SourceValues, SourcesConfig } from '../engine/types'
 import { Panel, Select, SliderRow, Toggle } from './controls'
@@ -21,8 +23,40 @@ interface SourcesPanelProps {
 }
 
 export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
+  // Momentary vs latched gate. Latch is a UI preference, so it lives here rather than in
+  // the persisted engine configuration.
+  const [latch, setLatch] = useState(false)
+
   const patchLfo = (key: 'lfo1' | 'lfo2', patch: Partial<LfoConfig>) =>
     onChange({ ...config, [key]: { ...config[key], ...patch } })
+
+  const setGate = (open: boolean) => onChange({ ...config, gate: open })
+
+  const handleGateDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setGate(latch ? !config.gate : true)
+  }
+
+  const handleGateUp = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    if (!latch) setGate(false)
+  }
+
+  const handleGateKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return
+    event.preventDefault()
+    if (event.repeat) return
+    setGate(latch ? !config.gate : true)
+  }
+
+  const handleGateKeyUp = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return
+    event.preventDefault()
+    if (!latch) setGate(false)
+  }
 
   const lfoSection = (key: 'lfo1' | 'lfo2', label: string) => {
     const lfo = config[key]
@@ -225,7 +259,18 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               resets={[0]}
             />
           </div>
-          <div className="flex items-center justify-between gap-2">
+          <SliderRow
+            label="Velocity"
+            value={config.velocity}
+            min={0}
+            max={1}
+            step={0.01}
+            decimals={2}
+            onChange={(value) => onChange({ ...config, velocity: value })}
+            resets={[0.5, 1]}
+            title="Note-on velocity: the envelope peaks here (MIDI 127 = +1.000) and it is a routable FUN source"
+          />
+          <div className="flex items-center gap-2">
             <Toggle
               checked={config.env.bipolar}
               onChange={(checked) =>
@@ -233,17 +278,29 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               }
               label="Bipolar"
             />
+            <Toggle checked={latch} onChange={setLatch} label="Latch" />
             <button
               type="button"
-              onClick={() => onChange({ ...config, gate: !config.gate })}
               aria-pressed={config.gate}
-              className={`rounded-[var(--radius-ui)] border px-2.5 py-1 text-[11px] font-medium ${
+              onPointerDown={handleGateDown}
+              onPointerUp={handleGateUp}
+              onPointerCancel={handleGateUp}
+              onLostPointerCapture={handleGateUp}
+              onKeyDown={handleGateKeyDown}
+              onKeyUp={handleGateKeyUp}
+              onContextMenu={(event) => event.preventDefault()}
+              title={
+                latch
+                  ? 'Click to toggle the gate (latched)'
+                  : 'Hold to open the gate; release to close it'
+              }
+              className={`ml-auto min-w-24 touch-none select-none rounded-[var(--radius-ui)] border px-2.5 py-1 text-[11px] font-medium ${
                 config.gate
                   ? 'border-[color:var(--accent-primary)] bg-[color:var(--accent-primary)] text-[color:var(--accent-contrast)]'
                   : 'border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] text-[color:var(--text-muted)]'
               }`}
             >
-              {config.gate ? 'Gate on' : 'Trigger gate'}
+              {config.gate ? 'Gate open' : latch ? 'Toggle gate' : 'Hold to gate'}
             </button>
           </div>
         </div>

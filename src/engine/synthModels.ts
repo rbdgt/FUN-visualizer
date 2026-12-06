@@ -104,6 +104,12 @@ export const DEFAULT_MODEL: SynthModelId = 'k2500'
 export const SIGNAL_SOURCES: SourceDefinition[] = [
   { id: 'off', label: 'OFF', polarity: 'unipolar', description: 'Constant 0.' },
   { id: 'on', label: 'ON', polarity: 'unipolar', description: 'Constant +1.' },
+  {
+    id: 'velocity',
+    label: 'Velocity',
+    polarity: 'unipolar',
+    description: 'Note-on velocity, 0..+1, set by the gate control (MIDI 127 = +1.000).',
+  },
   { id: 'manualA', label: 'Slider A', polarity: 'bipolar', description: 'Manual bipolar slider, -1..+1.' },
   { id: 'manualB', label: 'Slider B', polarity: 'bipolar', description: 'Manual bipolar slider, -1..+1.' },
   { id: 'mwheel', label: 'MWheel', polarity: 'unipolar', description: 'Mod wheel, 0..+1.' },

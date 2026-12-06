@@ -105,6 +105,32 @@ describe('ADSR envelope', () => {
     expect(tickEnvelope(bipolar, state, TICK_DT, false)).toBeCloseTo(-1, 6)
   })
 
+  it('scales the peak and the sustain level with velocity', () => {
+    const soft = createSourceState().env
+    for (let i = 0; i < 40; i += 1) tickEnvelope(config, soft, TICK_DT, true, 0.5)
+    expect(soft.stage).toBe('sustain')
+    // sustain .5 x velocity .5
+    expect(soft.level).toBeCloseTo(0.25, 3)
+
+    const hard = createSourceState().env
+    for (let i = 0; i < 40; i += 1) tickEnvelope(config, hard, TICK_DT, true, 1)
+    expect(hard.level).toBeCloseTo(0.5, 3)
+  })
+
+  it('stays silent at zero velocity', () => {
+    const state = createSourceState().env
+    for (let i = 0; i < 30; i += 1) tickEnvelope(config, state, TICK_DT, true, 0)
+    expect(state.level).toBe(0)
+  })
+
+  it('releases from a velocity-scaled peak', () => {
+    const state = createSourceState().env
+    for (let i = 0; i < 40; i += 1) tickEnvelope(config, state, TICK_DT, true, 1)
+    for (let i = 0; i < 20; i += 1) tickEnvelope(config, state, TICK_DT, false, 1)
+    expect(state.level).toBe(0)
+    expect(state.stage).toBe('idle')
+  })
+
   it('handles zero-length stages without stalling', () => {
     const instant = createEnvelopeConfig({
       attackSec: 0,
@@ -125,6 +151,7 @@ describe('source rack', () => {
     const config = createSourcesConfig({
       manualA: 5,
       manualB: -5,
+      velocity: 4,
       controllers: { pwheel: -3, mwheel: 2, mpress: 0.5, data: -1, foot: 0.25 },
       gate: true,
     })
@@ -146,6 +173,7 @@ describe('source rack', () => {
     expect(values.data).toBe(0)
     expect(values.off).toBe(0)
     expect(values.on).toBe(1)
+    expect(values.velocity).toBe(1)
   })
 
   it('derives GPhas1 from the tempo (one cycle per beat)', () => {
