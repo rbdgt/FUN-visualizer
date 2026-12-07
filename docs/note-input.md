@@ -5,7 +5,7 @@ landing it without repeating the mistakes it already cost.
 
 | | |
 | --- | --- |
-| Branch with the work | `feat/note-input` @ `5329532` (feature `58ef6dd`, fixes `5329532`) |
+| Branch with the work | `feat/note-input` @ `5329532` — the feature (`58ef6dd`) plus the focus-guard and pitch-latch fix that is its tip |
 | Superseded copy | `feat/ui-layout` @ `58d036f` — **do not merge**; cut before the current layout |
 | `main` when this was written | `eced9ba` — 87 tests, 88.1 kB gzipped |
 
@@ -52,7 +52,6 @@ wholesale would revert work:
 | `src/components/AudioPanel.tsx` | `noteHz` / `noteLabel` props, the follow-note toggle, the extra readout row — **keep** main's `@container` two-column grid |
 | `src/hooks/useAudioPreview.ts` | `noteCarrierRef`, `applyCarrier()`, `setNoteCarrier()`, and extend `panic()` |
 | `src/audio/__tests__/preview.test.ts` | carrier-override tests — **keep** main's idempotency test |
-
 
 ## The three integration points
 
