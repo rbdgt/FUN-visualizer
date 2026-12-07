@@ -77,7 +77,7 @@ src/
 │   ├── synthModels.ts      # per-model equation availability + source polarity table
 │   ├── presets.ts          # hardware-plausible example patches
 │   ├── engine.ts           # FunEngine: fixed-rate evaluator + ring buffers
-│   └── __tests__/          # 44 tests across catalog, sources and engine
+│   └── __tests__/          # 57 tests: catalog, sources, engine, presets, patch files
 ├── components/             # HeaderBar, SourcesPanel, FunRack/FunCard, Oscilloscope
 ├── hooks/useEngineLoop.ts  # requestAnimationFrame → engine.advance() → draw
 └── styles/themes.css       # studio (default) and retro (LCD) token sets

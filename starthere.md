@@ -25,7 +25,7 @@ npm run dev      # http://localhost:5173
 | `npm run lint` | ESLint clean |
 | `npm run build` | `dist/` under ~290 kB |
 
-All five are green as of commit `1550b01`. If any are red, fix that before adding features.
+All five are green as of commit `d9f10c0`. If any are red, fix that before adding features.
 
 ## Where things live
 
@@ -90,6 +90,13 @@ All five are green as of commit `1550b01`. If any are red, fix that before addin
 - **`npm run build` also type-checks** (`tsc -b`), so a type error fails the build too.
 - **Never `git push --mirror`**: local `refs/cline/checkpoints/*` snapshots include the
   untracked manuals.
+- **The default Node here (21.6.1) is below Vite 8's floor.** `fnm install 22` (v22.23.5),
+  then prepend `%APPDATA%\fnm\node-versions\v22.23.5\installation` to `PATH` —
+  `fnm exec --using=22 -- npm …` dies with "Can't spawn program" because it will not
+  launch the `npm.cmd` shim.
+- **`git push` looks like it failed in PowerShell.** Git writes `To https://…` progress to
+  stderr, which the shell turns into a red error record with exit code 1; confirm with
+  `git rev-parse HEAD` vs `git rev-parse origin/main` instead of trusting the exit code.
 
 ## Where the domain truth lives
 

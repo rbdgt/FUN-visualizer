@@ -1,7 +1,7 @@
 # Handoff
 
-**Status:** 2026-12-06, `main` at `1550b01`, 16 commits, working tree clean, Pages deploy
-green (run #9). Live at https://rbdgt.github.io/FUN-visualizer/
+**Status:** 2026-12-07, `main` at `d9f10c0`, 19 commits, working tree clean, Pages deploy
+green for `d9f10c0`. Live at https://rbdgt.github.io/FUN-visualizer/
 
 Read [starthere.md](starthere.md) first if you are new to the project; this file is the
 "where we stopped" note.
@@ -13,13 +13,13 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Equation registry | **49** equations transcribed from K2500 Performance Guide ch.16, each with label, description, category, `source` page, `verified`, `precision`, and per-model availability |
 | Signal sources | LFO 1/2 (6 shapes incl. deterministic sample & hold), tempo-locked GPhas1, one ADSR mirrored onto ENV2/ENV3/AMPENV, velocity, 5 controllers, `off`/`on` |
 | Engine | 1 ms tick, 20 ms FUN latch, FUN1→FUN4 sequencing with hardware-equivalent forward-reference delay, `Float32Array` ring buffers, snapshot, freeze, per-slot state reset on equation change |
-| UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), 4 FUN cards, oscilloscope with per-trace toggles |
+| UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1) |
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
 | Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests, `BASE_PATH` derived from repo name |
 | Tests | 62 passing across catalog, sources, engine, presets, patch files, control scale |
 
-## What happened today, in commits
+## What happened, in commits
 
 | Commit | Change |
 | --- | --- |
@@ -39,6 +39,8 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `b360068` | Public-release polish: MIT, favicon, screenshot, package metadata |
 | `afc1513` | LICENSE reduced to exact MIT text so GitHub detects it |
 | `1550b01` | Icon moved to a new URL so browsers refetch it |
+| `56877bc` | `starthere.md` + this file: onboarding and resumption notes |
+| `d9f10c0` | Oscilloscope opens on A, B and Y1 instead of A + Y1 + Y2 |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
@@ -56,6 +58,8 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `retro` = interpretation of the K2 LCD, not a replica | The real panel is dark-on-light; a faithful replica would need a bitmap font |
 | `BASE_PATH` env var | Local dev stays at `/`, Pages builds under `/<repo>/`, repo renames cannot break it |
 | MIT licence | Wanted to be forkable and shareable with the Kurzweil community |
+| Default view is A + B + Y1 | The default patch (`a + b`) then reads as its two operands plus its result; hiding B behind a dimmed toggle and lighting Y2 up instead made the first screen harder to read than the maths |
+| Trace visibility stays out of `localStorage` | It is a viewing preference, not part of the patch — reload returns to the default view, so no stale session can restore a confusing selection |
 
 ## Known gaps and open questions
 
@@ -90,11 +94,16 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 ## Verification snapshot
 
 ```bash
+node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vite 8's floor
 npm run typecheck   # clean
 npm test            # 62 passed (6 files)
 npm run lint        # clean
 npm run build       # ~272 kB JS, ~15 kB CSS
 ```
+
+`npm ci` was required here: the working copy arrived without `node_modules`. `fnm exec
+--using=22 -- npm …` cannot spawn the `npm.cmd` shim, so prefix the Node 22 install dir
+(`%APPDATA%\fnm\node-versions\v22.23.5\installation`) onto `PATH` and call `npm` directly.
 
 Repo metadata: description + homepage + 9 topics set, `license.spdx_id: MIT`, Pages source =
 GitHub Actions, latest run green.
@@ -120,6 +129,9 @@ npm ci
 npm test               # expect 62 passing
 npm run dev
 ```
+
+Run all of this under Node 22 (`fnm install 22`, then put that install dir first on
+`PATH` — `fnm exec --using=22 -- npm` fails, see Verification snapshot above).
 
 Check https://github.com/rbdgt/FUN-visualizer/actions for the last deploy before changing
 anything — if it is red, that is the first thing to fix.
