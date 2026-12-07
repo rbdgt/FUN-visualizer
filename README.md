@@ -24,7 +24,7 @@ Node **20.19+** or **22.12+** is required (Vite 8).
 npm install
 npm run dev        # http://localhost:5173
 npm run typecheck  # tsc, strict
-npm test           # vitest, 86 tests
+npm test           # vitest, 90 tests
 npm run lint
 npm run build
 ```
@@ -107,10 +107,13 @@ src/
 ├── audio/                  # the only code that touches Web Audio
 │   ├── mapping.ts          # pure y → level / detune / cutoff mappings (unit tested)
 │   ├── preview.ts          # oscillator → biquad → gain (0) → compressor → destination
-│   └── __tests__/          # 24 tests: mappings + graph wiring against a fake context
-├── components/             # HeaderBar, SourcesPanel, AudioPanel, FunRack/FunCard, Oscilloscope
+│   └── __tests__/          # 25 tests: mappings + graph wiring against a fake context
+├── lib/controlScale.ts     # linear/log slider mapping, step snapping, wheel nudging
+├── components/             # HeaderBar, SourcesPanel, AudioPanel, FunRack/FunCard,
+│                           # Oscilloscope, shared controls (Panel, SliderRow, Select, Toggle)
 ├── hooks/useEngineLoop.ts  # requestAnimationFrame → engine.advance() → draw
-├── hooks/useAudioPreview.ts # rAF → engine.snapshot() → preview; owns the on/off toggle
+├── hooks/useAudioPreview.ts # rAF → engine.snapshot() → preview; owns the toggle and PANIC
+├── hooks/useIsNarrow.ts    # matchMedia at the lg breakpoint: panels collapse only when stacked
 └── styles/themes.css       # studio (default) and retro (LCD) token sets
 ```
 
@@ -144,7 +147,9 @@ A custom domain later only needs the `CNAME` file and that variable removed.
 - [x] Audio preview (optional, muted by default: one FUN drives one destination — level,
       pitch or filter cutoff — with a single Drive amount; `src/audio/mapping.ts` for the
       maths, `src/audio/preview.ts` for the graph)
-- [ ] Per-card sparklines, MIDI input
+- [ ] Per-card sparklines
+- [ ] Keyboard/MIDI note input — built and working on the `feat/note-input` branch, parked out of
+      `main` on purpose (see `handoff.md` for why and how to land it)
 - [ ] K2600 / K2661 / K2700 / K20 Series / PC3 / PC4 equation sets (need manuals or the
       free desktop editors' FUN dropdowns)
 

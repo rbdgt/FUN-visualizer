@@ -25,7 +25,7 @@ npm run dev      # http://localhost:5173
 | `npm run lint` | ESLint clean |
 | `npm run build` | `dist/` budget: 100 kB gzipped JS+CSS (~88 kB today, enforced by CI) |
 
-All five are green as of commit `e9f24bc`. If any are red, fix that before adding features.
+All five are green as of commit `cf46cc8`. If any are red, fix that before adding features.
 
 ## Where things live
 
@@ -38,7 +38,7 @@ All five are green as of commit `e9f24bc`. If any are red, fix that before addin
 | `src/engine/sources.ts` | LFO 1/2, GPhas1, ADSR, velocity, controllers |
 | `src/engine/engine.ts` | `FunEngine`: fixed-rate evaluator, ring buffers, snapshot |
 | `src/engine/presets.ts`, `patchFile.ts` | Example patches; patch save/load format with validation |
-| `src/lib/controlScale.ts` | Linear/log slider mapping, step snapping |
+| `src/lib/controlScale.ts` | Linear/log slider mapping, step snapping, wheel nudging |
 | `src/components/` | `HeaderBar`, `SourcesPanel`, `AudioPanel`, `FunCard`/`FunRack`, `Oscilloscope`, shared `controls` |
 | `src/audio/` | Optional Web Audio preview: `mapping.ts` (pure y → level/detune/cutoff, one destination at a time) and `preview.ts` (oscillator → biquad → gain 0 → compressor) |
 | `src/hooks/useEngineLoop.ts` | rAF → `engine.advance()` → draw |
@@ -47,6 +47,13 @@ All five are green as of commit `e9f24bc`. If any are red, fix that before addin
 | `src/styles/themes.css` | `studio` (dark) and `retro` (light LCD) tokens |
 | `docs/fun-research.md` | Provenance: what was transcribed, and every open question |
 | `.github/workflows/deploy.yml` | Build, gate on tests, publish to Pages |
+
+> **Parked work.** Keyboard/MIDI note input is finished and working, but deliberately **not** on
+> `main`. The code is on `feat/note-input` (`5329532`); the porting guide — file map, integration
+> points, and the pitfalls that cost a revert — is on the `docs/note-input-guide` branch:
+> https://github.com/rbdgt/FUN-visualizer/blob/docs/note-input-guide/docs/note-input.md
+> Port it onto a fresh branch from `main`; do not merge `feat/ui-layout`, which predates the
+> current layout.
 
 ## Six rules that must not be broken
 
@@ -100,10 +107,24 @@ All five are green as of commit `e9f24bc`. If any are red, fix that before addin
 - **`npm run build` also type-checks** (`tsc -b`), so a type error fails the build too.
 - **Never `git push --mirror`**: local `refs/cline/checkpoints/*` snapshots include the
   untracked manuals.
-- **The default Node here (21.6.1) is below Vite 8's floor.** `fnm install 22` (v22.23.5),
-  then prepend `%APPDATA%\fnm\node-versions\v22.23.5\installation` to `PATH` —
-  `fnm exec --using=22 -- npm …` dies with "Can't spawn program" because it will not
-  launch the `npm.cmd` shim.
+- **Vite 8 needs Node `^20.19` or `>=22.12`.** This box runs v26.7.0, which is fine. On a machine
+  that only has 21.x: `fnm install 22` (v22.23.5), then prepend
+  `%APPDATA%\fnm\node-versions\v22.23.5\installation` to `PATH` — `fnm exec --using=22 -- npm …`
+  dies with "Can't spawn program" because it will not launch the `npm.cmd` shim.
+- **`git commit -m "…"` breaks in PowerShell when the message contains double quotes.**
+  PowerShell does not treat `\"` as an escape, so the string ends early, `git add -A` has already
+  staged everything, and the remainder is parsed as pathspecs. Write the message to a file and use
+  `git commit -F <file>`.
+- **Pages caches `index.html` for a few minutes.** The hashed JS/CSS swap instantly, but a stale
+  HTML keeps pointing at the old asset — hard-refresh before believing a deploy did nothing.
+- **Stacked branches cannot be merged, only ported.** A branch cut from another feature branch
+  asks for that whole feature back at merge time, and replaying it onto `main` does not compile.
+  Copy the independent files onto a fresh branch from `main` and hand-merge the shared ones; that
+  is how the layout landed and how note input should land.
+- **A flex child with a zero basis has no size of its own.** Three separate bugs came from this:
+  panels squeezed below their content and painted over each other, and the scope collapsing to
+  nothing on a short window. Cards are `shrink-0`; the scope has an explicit `clamp()` height with
+  a `min-h` floor, and the FUN rack sits at its natural height.
 - **`git push` looks like it failed in PowerShell.** Git writes `To https://…` progress to
   stderr, which the shell turns into a red error record with exit code 1; confirm with
   `git rev-parse HEAD` vs `git rev-parse origin/main` instead of trusting the exit code.
