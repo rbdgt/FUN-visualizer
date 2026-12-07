@@ -25,7 +25,7 @@ npm run dev      # http://localhost:5173
 | `npm run lint` | ESLint clean |
 | `npm run build` | `dist/` budget: 100 kB gzipped JS+CSS (~88 kB today, enforced by CI) |
 
-All five are green as of commit `16ac37d`. If any are red, fix that before adding features.
+All five are green as of commit `58ef6dd`. If any are red, fix that before adding features.
 
 ## Where things live
 

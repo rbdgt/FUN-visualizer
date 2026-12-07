@@ -1,7 +1,7 @@
 # Handoff
 
-**Status:** 2026-12-07, 30 commits, working tree clean. Pages deploy **#13 is green for
-`16ac37d`** — the audio preview is live (later commits are documentation).
+**Status:** 2026-12-07, 31 commits, working tree clean. Pages deploy **#15 is green for
+`58ef6dd`** — the audio preview and note input are live (later commits are documentation).
 https://rbdgt.github.io/FUN-visualizer/
 
 The preview is an audition bench, not a V.A.S.T. reconstruction: one FUN drives one
@@ -54,6 +54,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `aba2e08` | Preview goes silent while the tab is hidden (`pause()`/`resume()` on `visibilitychange` + `pagehide`/`pageshow`, context never suspended); suite 82 → 85 |
 | `5347f12` | Carrier defaults to concert A (`DEFAULT_CARRIER_HZ = 440`) with a 440 reset chip, so the pitch destination detunes around a real reference; suite 85 → 86 |
 | `16ac37d` | CI: gzipped bundle budget (100 kB JS+CSS) enforced after the build; pull requests run the same gate with the deploy job guarded by `event_name`; concurrency per ref |
+| `58ef6dd` | Note input: keyboard (`event.code` piano rows, `Z`/`X` octave) and Web MIDI, monophonic last-note priority, transient overlay onto the engine sources, `Carrier follows note` in the audio preview; suite 86 → 119 |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
