@@ -282,9 +282,9 @@ function App() {
               engine={engine}
               timebaseMs={timebaseMs}
               theme={theme}
-              className="h-[clamp(220px,40vh,420px)] shrink-0 lg:h-[clamp(280px,38vh,520px)]"
+              className="h-[clamp(220px,40vh,420px)] shrink-0 lg:h-auto lg:min-h-[280px] lg:flex-1"
             />
-            <div className="min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+            <div className="min-h-0 lg:overflow-y-auto lg:pr-1">
               <FunRack
                 slots={slots}
                 readouts={snapshot.slots}
