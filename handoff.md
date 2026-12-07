@@ -1,8 +1,11 @@
 # Handoff
 
-**Status:** 2026-12-07, 31 commits, working tree clean. Pages deploy **#15 is green for
-`58ef6dd`** — the audio preview and note input are live (later commits are documentation).
-https://rbdgt.github.io/FUN-visualizer/
+**Status:** 2026-12-07, working tree clean. `main` carries the audio preview and the CI
+budget, nothing else; Pages deploys from it. https://rbdgt.github.io/FUN-visualizer/
+
+> **Parked work:** note input lives on `feat/note-input` (`58ef6dd`, pushed) and is
+> deliberately **not** on `main`. It is not working as intended yet, and nothing merges to
+> `main` until it is asked for.
 
 The preview is an audition bench, not a V.A.S.T. reconstruction: one FUN drives one
 destination (level, pitch or filter cutoff) through one Drive amount. It is off at startup,
@@ -18,13 +21,12 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Equation registry | **49** equations transcribed from K2500 Performance Guide ch.16, each with label, description, category, `source` page, `verified`, `precision`, and per-model availability |
 | Signal sources | LFO 1/2 (6 shapes incl. deterministic sample & hold), tempo-locked GPhas1, one ADSR mirrored onto ENV2/ENV3/AMPENV, velocity, 5 controllers, `off`/`on` |
 | Engine | 1 ms tick, 20 ms FUN latch, FUN1→FUN4 sequencing with hardware-equivalent forward-reference delay, `Float32Array` ring buffers, snapshot, freeze, per-slot state reset on equation change |
-| UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), Note input panel (keys, octave, key velocity, MIDI device), Audio preview panel, 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1) |
+| UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1) |
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
-| Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. `Carrier follows note` sounds the played pitch (A4 = 440) and falls back to A440 when nothing is held. Settings persist; the on/off flag does not |
-| Note input | Computer keyboard (`event.code`, piano rows, `Z`/`X` octave) and Web MIDI devices. Monophonic with last-note priority; notes open the gate and drive the velocity source through a transient overlay, so the patch, its preset id and `localStorage` are never touched. Keystrokes use a "Key velocity" setting because they cannot carry one; MIDI devices send their own note and velocity. Off by default; released on blur/hide |
+| Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
 | Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests + a gzipped bundle budget (100 kB), `BASE_PATH` derived from repo name. Pull requests run the same gate and stop before the deploy job |
-| Tests | 119 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and graph wiring, note input and MIDI parsing |
+| Tests | 86 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
 
 ## What happened, in commits
 
@@ -54,7 +56,6 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `aba2e08` | Preview goes silent while the tab is hidden (`pause()`/`resume()` on `visibilitychange` + `pagehide`/`pageshow`, context never suspended); suite 82 → 85 |
 | `5347f12` | Carrier defaults to concert A (`DEFAULT_CARRIER_HZ = 440`) with a 440 reset chip, so the pitch destination detunes around a real reference; suite 85 → 86 |
 | `16ac37d` | CI: gzipped bundle budget (100 kB JS+CSS) enforced after the build; pull requests run the same gate with the deploy job guarded by `event_name`; concurrency per ref |
-| `58ef6dd` | Note input: keyboard (`event.code` piano rows, `Z`/`X` octave) and Web MIDI, monophonic last-note priority, transient overlay onto the engine sources, `Carrier follows note` in the audio preview; suite 86 → 119 |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
@@ -77,9 +78,8 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | The preview drives **one destination at a time** | This is an audition bench for FUN output, not a V.A.S.T. reconstruction: one Destination dropdown plus one Drive slider answers "what does this FUN do to this parameter?" faster than three simultaneous routes competing for the ear. The maths is per-destination, so a route list would be a UI change if simultaneous modulation is ever wanted |
 | The preview filter is an audition filter, not a V.A.S.T. block | Nothing about the K2500's DSP algorithms is claimed; a plain biquad is enough to hear a FUN sweep a corner. It is bypassed with `type = 'allpass'` rather than by rewiring, so changing destination never clicks |
 | The preview silences itself while the tab is hidden | Control rate is `requestAnimationFrame`-driven, so a hidden tab either freezes the maths or — when the browser throttles rAF to ~1 fps — makes the `MAX_TICKS_PER_FRAME` cap (100 ticks) sound like 10 % slow motion; a held control value droning on is worse than silence. `pause()` ramps the gain to 0 and deliberately leaves the context running, so coming back needs no `resume()` outside a gesture (the one thing Safari refuses) |
-| Note input is an overlay, never a patch edit | `SourcesConfig` is the saved patch: writing a keystroke's gate/velocity into it would mark the patch "Custom", persist a transient value and fight the velocity slider. The engine is handed `applyNoteInput(sources, note)` instead, so the patch keeps its own values underneath |
-| No note/KEYNUM source for the FUNs | The manuals in `docs/fun-research.md` contain no KEYNUM source, so exposing a note input to the equations would be an unsourced invention (rule 5). The note currently reaches only the envelope/velocity overlay and the audio carrier |
-| Keyboard velocity is a setting, not a measurement | A computer keyboard cannot report velocity; pretending otherwise would be a lie in the UI. MIDI devices supply the real value, keystrokes use 0.79 (≈100/127) until changed |
+
+| `main` is only moved on explicit instruction | Merging publishes to Pages immediately, so it is a release step rather than housekeeping. Note input landed on `main` on 2026-12-07 without that instruction and was withdrawn the same day by revert; the branch keeps the work until it is asked for |
 
 ## Known gaps and open questions
 
@@ -100,9 +100,6 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 8. **Audio preview stays deliberately coarse** — one oscillator, one destination at a time.
    No audio-rate modulation of the carrier (the FUN outputs are control signals latched
    every 20 ms; resynthesising them at audio rate would be a different feature).
-9. **Web MIDI is Chrome/Edge/Firefox only** — Safari has no Web MIDI, so the Note panel says
-   so and the keyboard path is the only one there. Note input is monophonic because the
-   engine is: one gate, one velocity, one envelope.
 9. **Single-note model** — one velocity value and one ADSR mirrored across the three envelope
    sources; no per-note-on history.
 10. **Latch state is not persisted** across reloads.
@@ -121,9 +118,9 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 ```bash
 node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vite 8's floor
 npm run typecheck   # clean
-npm test            # 119 passed (14 files)
+npm test            # 86 passed (8 files)
 npm run lint        # clean
-npm run build       # ~291 kB JS, ~15 kB CSS raw / ~90 kB gzipped (CI budget 100 kB)
+npm run build       # ~283 kB JS, ~15 kB CSS raw / ~88 kB gzipped (CI budget 100 kB)
 ```
 
 `npm ci` was required here: the working copy arrived without `node_modules`. `fnm exec
@@ -144,14 +141,14 @@ GitHub Actions, latest run green.
    `models`, extend `docs/fun-research.md`. The compiler enforces definition/implementation
    symmetry, so this is data-only work.
 4. **Close the four curve questions** (items 1–4 above) — needs hardware time or a cleaner scan.
-5. Smaller: per-card sparklines, a bundled patch library (presets already export).
+5. Smaller: per-card sparklines, MIDI input, a bundled patch library (presets already export).
 
 ## How to resume
 
 ```bash
 git pull --ff-only     # or: git fetch && git reset --hard origin/main
 npm ci
-npm test               # expect 119 passing
+npm test               # expect 86 passing
 npm run dev
 ```
 

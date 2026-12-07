@@ -28,8 +28,6 @@ export interface AudioPreviewController {
 export function useAudioPreview(
   engine: FunEngine,
   initial?: AudioPreviewSettings,
-  /** Frequency of the note being played, when note input is on; null when nothing is held. */
-  carrierNoteHz: number | null = null,
 ): AudioPreviewController {
   const [supported] = useState(() => AudioPreview.isSupported())
   const [enabled, setEnabled] = useState(false)
@@ -39,8 +37,6 @@ export function useAudioPreview(
 
   const previewRef = useRef<AudioPreview | null>(null)
   const settingsRef = useRef(settings)
-  /** Note-following carrier held in a ref so `toggle` can apply it right after `start()`. */
-  const carrierRef = useRef<number | null>(null)
   // Mirror of `enabled` so `toggle` stays stable and never reads a stale closure.
   const enabledRef = useRef(false)
 
@@ -70,7 +66,6 @@ export function useAudioPreview(
       previewRef.current = null
       return
     }
-    preview.setCarrierOverride(carrierRef.current)
     enabledRef.current = true
     setEnabled(true)
   }, [supported])
@@ -116,13 +111,6 @@ export function useAudioPreview(
       window.removeEventListener('pageshow', show)
     }
   }, [enabled])
-
-  // A held note wins over the Carrier slider, but only when the audio panel asks it to.
-  useEffect(() => {
-    const override = settings.followNote ? carrierNoteHz : null
-    carrierRef.current = override
-    previewRef.current?.setCarrierOverride(override)
-  }, [carrierNoteHz, settings.followNote])
 
   useEffect(() => {
     return () => {

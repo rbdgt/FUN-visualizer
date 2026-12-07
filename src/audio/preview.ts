@@ -22,8 +22,6 @@ import {
   MUTE_TAU_SEC,
   SMOOTHING_TAU_SEC,
   DEFAULT_AUDIO_PREVIEW_SETTINGS,
-  carrierFor,
-  clampCarrier,
   clampCutoff,
   clampSettings,
   cutoffFor,
@@ -54,8 +52,6 @@ export class AudioPreview {
   private lastDetune = Number.NaN
   private lastCutoff = Number.NaN
   private lastFrequency = Number.NaN
-  /** A played note's frequency, when note input is following; null uses the Carrier setting. */
-  private carrierOverride: number | null = null
 
   constructor(settings: AudioPreviewSettings = DEFAULT_AUDIO_PREVIEW_SETTINGS) {
     this.settings = clampSettings(settings)
@@ -151,20 +147,6 @@ export class AudioPreview {
     this.writeMaster()
   }
 
-  /**
-   * Sound a played note's pitch (`hz`), or return to the Carrier setting with `null`.
-   *
-   * Called whenever note input changes. The value is clamped to a sane audio range, so an
-   * extreme MIDI note cannot ask for 0 Hz or something above Nyquist.
-   */
-  setCarrierOverride(hz: number | null): void {
-    const next = hz === null ? null : clampCarrier(hz)
-    if (next === this.carrierOverride) return
-    this.carrierOverride = next
-    this.lastFrequency = Number.NaN
-    this.writeFrequency()
-  }
-
   setSettings(settings: AudioPreviewSettings): void {
     const previous = this.settings
     this.settings = clampSettings(settings)
@@ -246,7 +228,6 @@ export class AudioPreview {
     this.lastDetune = Number.NaN
     this.lastCutoff = Number.NaN
     this.lastFrequency = Number.NaN
-    this.carrierOverride = null
   }
 
   private writeMaster(): void {
@@ -276,10 +257,13 @@ export class AudioPreview {
     const context = this.context
     const oscillator = this.oscillator
     if (!context || !oscillator) return
-    const target = carrierFor(this.settings, this.carrierOverride)
-    if (Math.abs(target - this.lastFrequency) < EPSILON) return
-    oscillator.frequency.setTargetAtTime(target, context.currentTime, SMOOTHING_TAU_SEC)
-    this.lastFrequency = target
+    if (Math.abs(this.settings.frequencyHz - this.lastFrequency) < EPSILON) return
+    oscillator.frequency.setTargetAtTime(
+      this.settings.frequencyHz,
+      context.currentTime,
+      SMOOTHING_TAU_SEC,
+    )
+    this.lastFrequency = this.settings.frequencyHz
   }
 
   private build(): boolean {
@@ -295,7 +279,7 @@ export class AudioPreview {
       const limiter = context.createDynamicsCompressor()
 
       oscillator.type = this.settings.waveform
-      oscillator.frequency.value = carrierFor(this.settings, this.carrierOverride)
+      oscillator.frequency.value = this.settings.frequencyHz
       filter.frequency.value = clampCutoff(this.settings.filterCutoffHz)
       // Silent until the first update() writes a level, so a slow first frame stays quiet.
       gain.gain.value = 0

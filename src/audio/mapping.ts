@@ -72,9 +72,6 @@ export const CUTOFF_TRACK_MAX_OCTAVES = 4
 /** Absolute limit for the filter corner after tracking, well inside Nyquist. */
 export const CUTOFF_FLOOR_HZ = 20
 export const CUTOFF_CEIL_HZ = 20000
-/** Sane bounds for a carrier that follows a played note (C-2 .. G9 by MIDI). */
-export const CARRIER_FLOOR_HZ = 8
-export const CARRIER_CEIL_HZ = 20000
 
 export interface AudioPreviewSettings {
   waveform: PreviewWaveform
@@ -94,12 +91,6 @@ export interface AudioPreviewSettings {
   level: number
   /** Carrier frequency in Hz before pitch tracking. A440 by default. */
   frequencyHz: number
-  /**
-   * Follow the note being played (when note input is on) instead of the Carrier slider, so
-   * the preview sounds the pitch actually pressed. Falls back to `frequencyHz` when nothing
-   * is held.
-   */
-  followNote: boolean
   /** Filter shape used when the destination is the cutoff. */
   filterType: PreviewFilterType
   /** Filter corner before tracking, in Hz. */
@@ -115,7 +106,6 @@ export const DEFAULT_AUDIO_PREVIEW_SETTINGS: AudioPreviewSettings = {
   drive: DRIVE_MAX,
   level: 0.35,
   frequencyHz: DEFAULT_CARRIER_HZ,
-  followNote: true,
   filterType: 'lowpass',
   filterCutoffHz: 1200,
   filterQ: 0.9,
@@ -207,40 +197,11 @@ export function detuneFor(y: number, drive: number): number {
   return clampBipolar(y) * clampDrive(drive) * PITCH_TRACK_MAX_CENTS
 }
 
-/** Clamp a note-derived carrier (a held key) into a sane audio range. */
-export function clampCarrier(hz: number): number {
-  if (!Number.isFinite(hz)) return DEFAULT_CARRIER_HZ
-  if (hz < CARRIER_FLOOR_HZ) return CARRIER_FLOOR_HZ
-  if (hz > CARRIER_CEIL_HZ) return CARRIER_CEIL_HZ
-  return hz
-}
-
-/**
- * Carrier the oscillator should run at: a held note wins over the Carrier slider, so the
- * preview sounds the pitch that was pressed; without one it is the slider value.
- */
-export function carrierFor(settings: AudioPreviewSettings, overrideHz: number | null): number {
-  if (overrideHz === null) return clampFrequency(settings.frequencyHz)
-  return clampCarrier(overrideHz)
-}
-
-/**
- * Frequency to show in the panel: the effective carrier after note-following and pitch
- * tracking. `overrideHz` is the held note's frequency, or null when nothing is held.
- */
-export function resolvedFrequency(
-  settings: AudioPreviewSettings,
-  y: number,
-  overrideHz: number | null,
-): number {
-  const base = carrierFor(settings, overrideHz)
+/** Carrier frequency for the readout: it detunes only when pitch is the destination. */
+export function frequencyFor(settings: AudioPreviewSettings, y: number): number {
+  const base = clampFrequency(settings.frequencyHz)
   if (settings.destination !== 'pitch') return base
   return base * Math.pow(2, detuneFor(y, settings.drive) / 1200)
-}
-
-/** Carrier frequency for the readout with no note held: it detunes only for pitch. */
-export function frequencyFor(settings: AudioPreviewSettings, y: number): number {
-  return resolvedFrequency(settings, y, null)
 }
 
 /**
@@ -271,10 +232,6 @@ export function clampSettings(raw: unknown): AudioPreviewSettings {
     frequencyHz: clampFrequency(
       number('frequencyHz', DEFAULT_AUDIO_PREVIEW_SETTINGS.frequencyHz),
     ),
-    followNote:
-      typeof source.followNote === 'boolean'
-        ? source.followNote
-        : DEFAULT_AUDIO_PREVIEW_SETTINGS.followNote,
     filterType: clampFilterType(source.filterType),
     filterCutoffHz: clampCutoff(
       number('filterCutoffHz', DEFAULT_AUDIO_PREVIEW_SETTINGS.filterCutoffHz),

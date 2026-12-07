@@ -14,11 +14,10 @@ import {
   PREVIEW_WAVEFORMS,
   Q_MAX,
   Q_MIN,
-  carrierFor,
   cutoffFor,
   detuneFor,
+  frequencyFor,
   gainFor,
-  resolvedFrequency,
 } from '../audio/mapping'
 import type {
   AudioPreviewSettings,
@@ -37,10 +36,6 @@ interface AudioPanelProps {
   settings: AudioPreviewSettings
   /** Live output of the driving slot, for the readout. */
   value: number
-  /** Frequency of the held note, or null when nothing is playing. */
-  noteHz: number | null
-  /** Name of the held note (e.g. "C4"), or null when nothing is playing. */
-  noteLabel: string | null
   onToggle: () => void
   onChange: (settings: AudioPreviewSettings) => void
 }
@@ -65,16 +60,12 @@ export function AudioPanel({
   supported,
   settings,
   value,
-  noteHz,
-  noteLabel,
   onToggle,
   onChange,
 }: AudioPanelProps) {
   const patch = (partial: Partial<AudioPreviewSettings>) => onChange({ ...settings, ...partial })
-  const override = settings.followNote ? noteHz : null
   const gain = gainFor(settings, value)
-  const carrier = carrierFor(settings, override)
-  const frequency = resolvedFrequency(settings, value, override)
+  const frequency = frequencyFor(settings, value)
   const detune = detuneFor(value, settings.drive)
   const cutoff = cutoffFor(settings.filterCutoffHz, value, settings.drive)
 
@@ -182,12 +173,6 @@ export function AudioPanel({
           title="Oscillator frequency before tracking (40 .. 2000 Hz). Defaults to A440, the reference the pitch destination detunes around"
         />
 
-        <Toggle
-          checked={settings.followNote}
-          onChange={(checked) => patch({ followNote: checked })}
-          label="Carrier follows note"
-        />
-
         {settings.destination === 'cutoff' ? (
           <div className="flex flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)]/40 p-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">
@@ -241,12 +226,6 @@ export function AudioPanel({
             <span>{readoutLabel}</span>
             <span>{readoutValue}</span>
           </div>
-          {settings.followNote ? (
-            <div className="tabular flex items-center justify-between gap-2">
-              <span>{noteLabel ? `carrier from ${noteLabel}` : 'carrier at rest'}</span>
-              <span>{carrier.toFixed(1)} Hz</span>
-            </div>
-          ) : null}
         </div>
       </div>
     </Panel>

@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  CARRIER_CEIL_HZ,
-  CARRIER_FLOOR_HZ,
   DEFAULT_AUDIO_PREVIEW_SETTINGS,
   PITCH_TRACK_MAX_CENTS,
   cutoffFor,
@@ -420,31 +418,5 @@ describe('audio preview graph', () => {
 
     preview.update(1)
     expect(gain.gain.value).toBeCloseTo(DEFAULT_AUDIO_PREVIEW_SETTINGS.level, 6)
-  })
-
-  it('sounds a played note and falls back to the carrier setting', () => {
-    installFakeAudio()
-    const preview = createPreview()
-    // An override set before the graph exists is used when it is built.
-    preview.setCarrierOverride(220)
-    preview.start()
-    const [oscillator] = contexts[0].oscillators
-    expect(oscillator.frequency.value).toBeCloseTo(220, 6)
-
-    preview.setCarrierOverride(261.63)
-    expect(oscillator.frequency.value).toBeCloseTo(261.63, 6)
-
-    // Releasing the note returns to the Carrier setting (A440 by default).
-    preview.setCarrierOverride(null)
-    expect(oscillator.frequency.value).toBeCloseTo(
-      DEFAULT_AUDIO_PREVIEW_SETTINGS.frequencyHz,
-      6,
-    )
-
-    // An extreme note is clamped, never handed to the oscillator raw.
-    preview.setCarrierOverride(1)
-    expect(oscillator.frequency.value).toBe(CARRIER_FLOOR_HZ)
-    preview.setCarrierOverride(999999)
-    expect(oscillator.frequency.value).toBe(CARRIER_CEIL_HZ)
   })
 })
