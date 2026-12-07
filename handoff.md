@@ -26,7 +26,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
 | Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
 | Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests + a gzipped bundle budget (100 kB), `BASE_PATH` derived from repo name. Pull requests run the same gate and stop before the deploy job |
-| Tests | 87 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
+| Tests | 90 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
 
 ## What happened, in commits
 
@@ -60,6 +60,8 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `a8c4dbe` | PANIC button in the header: kill switch that mutes and switches the preview off while keeping every setting; `--danger` tokens for both themes; suite 86 → 87 |
 | `f1374a3` | Layout, ported onto `main` without the note-input branch: one wide control column (Sources, then Audio) with paired controls, container-query thresholds (`@3xs` pairs, `@sm` for the LFO pair and full-word envelope), collapsible panels in the stacked layout, flexible `SliderRow`, and the squash/clamp fixes that keep cards inside their boxes and the scope from collapsing |
 | `07e4de0` | The scope takes the leftover height (`flex-1` + a 280 px floor) and the FUN rack sits at its natural height, so on a tall window the graph fills the space instead of leaving a dead band under the cards |
+| `5e528ba` | Slider rows respond to the mouse wheel (2 % of the track per notch, 10 % with Shift) in position space, with a native `{ passive: false }` listener that only swallows the gesture when it changes the value |
+| `e9f24bc` | Sliders get a knob-height hover band (`h-5` instead of `h-1`), with the row gap tightened so the panel does not grow |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
@@ -127,7 +129,7 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 ```bash
 node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vite 8's floor
 npm run typecheck   # clean
-npm test            # 87 passed (8 files)
+npm test            # 90 passed (8 files)
 npm run lint        # clean
 npm run build       # ~283 kB JS, ~15 kB CSS raw / ~88 kB gzipped (CI budget 100 kB)
 ```
@@ -157,7 +159,7 @@ GitHub Actions, latest run green.
 ```bash
 git pull --ff-only     # or: git fetch && git reset --hard origin/main
 npm ci
-npm test               # expect 87 passing
+npm test               # expect 90 passing
 npm run dev
 ```
 
