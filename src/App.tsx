@@ -253,28 +253,53 @@ function App() {
         onPanic={handlePanic}
       />
 
-      <main className="grid min-h-0 flex-1 gap-3 overflow-hidden p-3 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)]">
-        <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
-          <SourcesPanel config={sources} values={snapshot.sources} onChange={handleSourcesChange} />
-          <AudioPanel
-            enabled={audio.enabled}
-            supported={audio.supported}
-            settings={audio.settings}
-            value={snapshot.slots[audio.settings.slotId].y}
-            onToggle={audio.toggle}
-            onChange={audio.setSettings}
-          />
-        </div>
+      <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:overflow-hidden">
+        <div className="flex min-h-0 flex-col gap-3 lg:h-full lg:flex-row">
+          {/*
+            Left region. Below xl it is one scrolling strip (Sources, then Audio); at xl it
+            splits into two independently scrolling panes, so the audio controls are always
+            on screen instead of a scroll away.
+          */}
+          <div className="flex min-h-0 min-w-0 shrink-0 flex-col gap-3 lg:w-[300px] lg:overflow-x-hidden lg:overflow-y-auto xl:w-auto xl:flex-row xl:overflow-hidden">
+            <div className="flex min-h-0 min-w-0 shrink-0 flex-col gap-3 xl:w-[320px] xl:overflow-x-hidden xl:overflow-y-auto xl:pr-1">
+              <SourcesPanel
+                config={sources}
+                values={snapshot.sources}
+                onChange={handleSourcesChange}
+              />
+            </div>
 
-        <div className="flex min-h-0 flex-col gap-3">
-          <Oscilloscope engine={engine} timebaseMs={timebaseMs} theme={theme} />
-          <div className="min-h-0 overflow-y-auto pr-1">
-            <FunRack
-              slots={slots}
-              readouts={snapshot.slots}
-              onEquationChange={handleEquationChange}
-              onInputChange={handleInputChange}
+            <div className="flex min-h-0 min-w-0 shrink-0 flex-col gap-3 xl:w-[300px] xl:overflow-x-hidden xl:overflow-y-auto xl:pr-1">
+              <AudioPanel
+                enabled={audio.enabled}
+                supported={audio.supported}
+                settings={audio.settings}
+                value={snapshot.slots[audio.settings.slotId].y}
+                onToggle={audio.toggle}
+                onChange={audio.setSettings}
+              />
+            </div>
+          </div>
+
+          {/*
+            Scope + FUN rack. The scope takes a viewport-relative height while the page
+            scrolls (narrow), and fills the remaining column height from lg up.
+          */}
+          <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-1">
+            <Oscilloscope
+              engine={engine}
+              timebaseMs={timebaseMs}
+              theme={theme}
+              className="h-[clamp(220px,40vh,420px)] shrink-0 lg:h-auto lg:flex-1"
             />
+            <div className="min-h-0 lg:overflow-y-auto lg:pr-1">
+              <FunRack
+                slots={slots}
+                readouts={snapshot.slots}
+                onEquationChange={handleEquationChange}
+                onInputChange={handleInputChange}
+              />
+            </div>
           </div>
         </div>
       </main>

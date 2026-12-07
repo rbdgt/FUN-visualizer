@@ -46,6 +46,8 @@ interface OscilloscopeProps {
   engine: FunEngine
   timebaseMs: number
   theme: string
+  /** Sizing comes from the shell: it owns how tall the scope is at each breakpoint. */
+  className?: string
 }
 
 function readPalette(): Record<TraceKey, string> {
@@ -62,7 +64,7 @@ function readPalette(): Record<TraceKey, string> {
   }
 }
 
-export function Oscilloscope({ engine, timebaseMs, theme }: OscilloscopeProps) {
+export function Oscilloscope({ engine, timebaseMs, theme, className = '' }: OscilloscopeProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const sizeRef = useRef({ width: 0, height: 0 })
@@ -170,7 +172,9 @@ export function Oscilloscope({ engine, timebaseMs, theme }: OscilloscopeProps) {
 
   const toggle = (key: TraceKey) => setShow((current) => ({ ...current, [key]: !current[key] }))
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] p-3">
+    <section
+      className={`flex min-h-0 flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] p-3 ${className}`}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-xs font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">
           Oscilloscope · {timebaseMs} ms window

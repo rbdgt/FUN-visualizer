@@ -29,7 +29,11 @@ npm run lint
 npm run build
 ```
 
-Space bar toggles freeze; everything else is on screen.
+Space bar toggles freeze; everything else is on screen. On a wide window (≥ 1280 px) the
+controls sit in three panes — **Sources ‖ Audio preview ‖ scope + FUN rack** — each scrolling on
+its own, so the audio controls never need hunting for. Narrow windows stack into one column and
+the page scrolls, with the scope keeping a usable height; in that stacked layout each panel gets
+a chevron in its header (▾/▸) so a long page can be collapsed down to what you are using.
 
 **Gate and velocity.** The gate button is momentary — press and hold to open it, release to
 close it (it captures the pointer, so dragging off it still releases cleanly). Tick

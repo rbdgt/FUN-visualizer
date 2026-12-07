@@ -42,7 +42,8 @@ All five are green as of commit `a8c4dbe`. If any are red, fix that before addin
 | `src/components/` | `HeaderBar`, `SourcesPanel`, `AudioPanel`, `FunCard`/`FunRack`, `Oscilloscope`, shared `controls` |
 | `src/audio/` | Optional Web Audio preview: `mapping.ts` (pure y → level/detune/cutoff, one destination at a time) and `preview.ts` (oscillator → biquad → gain 0 → compressor) |
 | `src/hooks/useEngineLoop.ts` | rAF → `engine.advance()` → draw |
-| `src/hooks/useAudioPreview.ts` | rAF → `engine.snapshot()` → preview; owns the muted-by-default toggle |
+| `src/hooks/useAudioPreview.ts` | rAF → `engine.snapshot()` → preview; owns the muted-by-default toggle and the panic kill switch |
+| `src/hooks/useIsNarrow.ts` | `matchMedia` at Tailwind's `lg` breakpoint: panels only collapse in the stacked layout |
 | `src/styles/themes.css` | `studio` (dark) and `retro` (light LCD) tokens |
 | `docs/fun-research.md` | Provenance: what was transcribed, and every open question |
 | `.github/workflows/deploy.yml` | Build, gate on tests, publish to Pages |
