@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Pull requests get the same gate as a deploy, but never publish (see the deploy job).
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 # Pages needs these; nothing else in the repo does.
@@ -11,9 +14,10 @@ permissions:
   pages: write
   id-token: write
 
-# One deployment at a time; a newer push supersedes an in-flight run.
+# One deployment at a time; a newer push supersedes an in-flight run. The group is per ref,
+# so a pull-request run can never cancel a Pages deploy that is already in progress.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -42,6 +46,23 @@ jobs:
           # Project pages live at /<repo>/; derived so a rename cannot break the deploy.
           BASE_PATH: /${{ github.event.repository.name }}/
 
+      - name: Bundle budget
+        run: |
+          # Pages serves one static bundle, so gzipped payload is the real first-load cost.
+          # 100 kB of gzip'd JS+CSS; raise this deliberately, never by accident.
+          LIMIT_KB=100
+          total=0
+          for f in dist/assets/*.js dist/assets/*.css; do
+            size=$(gzip -c9 "$f" | wc -c)
+            echo "$(basename "$f")  raw=$(( $(wc -c < "$f") / 1024 )) kB  gzip=$(( size / 1024 )) kB"
+            total=$(( total + size ))
+          done
+          echo "Total gzip: $(( total / 1024 )) kB (budget ${LIMIT_KB} kB)"
+          if [ "$total" -gt $(( LIMIT_KB * 1024 )) ]; then
+            echo "::error::Bundle is $(( total / 1024 )) kB gzipped, over the ${LIMIT_KB} kB budget."
+            exit 1
+          fi
+
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
@@ -56,6 +77,8 @@ jobs:
   deploy:
     name: Deploy
     needs: build
+    # A pull request runs the gate above and stops here: only a push to main publishes.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

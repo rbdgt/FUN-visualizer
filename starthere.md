@@ -23,7 +23,7 @@ npm run dev      # http://localhost:5173
 | `npm run typecheck` | `tsc` strict, no errors |
 | `npm test` | 86 Vitest tests, all passing |
 | `npm run lint` | ESLint clean |
-| `npm run build` | `dist/` under ~290 kB |
+| `npm run build` | `dist/` budget: 100 kB gzipped JS+CSS (~88 kB today, enforced by CI) |
 
 All five are green as of commit `d9f10c0`. If any are red, fix that before adding features.
 
@@ -79,6 +79,10 @@ All five are green as of commit `d9f10c0`. If any are red, fix that before addin
   itself (`configure-pages` with `enablement: true`).
 - The build receives `BASE_PATH=/<repo>/` because project pages live under a sub-path; local
   builds use `/`. Never hard-code the base.
+- The `Bundle budget` step fails the build when gzipped JS+CSS passes 100 kB. Pages serves one
+  static bundle, so that number is the first-load cost — raise it on purpose, not by drift.
+- Pull requests run the same lint/typecheck/test/build/budget gate, but the deploy job is
+  skipped unless the event is a push to `main`, so a PR can never publish.
 - Deploys take ~40 seconds. Check the Actions tab, not just the URL.
 
 ## Traps that already cost time
