@@ -39,7 +39,8 @@ a long page can be collapsed down to what you are using.
 
 **Slider rows take the mouse wheel.** One notch moves 2 % of the track (hold Shift for 10 %),
 in *position* space, so a log slider like LFO rate feels the same as a linear one. The gesture is
-only captured when it actually changes the value — at either end the page still scrolls.
+only captured when it actually changes the value — at either end the page still scrolls. The
+hover band is the height of the knob (~20 px), not just the thin track.
 
 **Gate and velocity.** The gate button is momentary — press and hold to open it, release to
 close it (it captures the pointer, so dragging off it still releases cleanly). Tick

@@ -167,7 +167,7 @@ export function SliderRow({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-1" title={title}>
+    <div className="flex min-w-0 flex-col gap-0.5" title={title}>
       <div className="flex min-w-0 items-center justify-between gap-2">
         <span className="min-w-0 truncate text-[11px] uppercase tracking-wider text-[color:var(--text-muted)]">
           {label}
@@ -219,7 +219,7 @@ export function SliderRow({
           value={valueToPosition(value, min, max, scale)}
           onChange={(event) => apply(positionToValue(Number(event.target.value), min, max, scale))}
           aria-label={label}
-          className="h-1 w-full cursor-pointer accent-[color:var(--accent-primary)]"
+          className="h-5 w-full cursor-pointer accent-[color:var(--accent-primary)]"
         />
         {resets?.map((reset) => (
           <button
