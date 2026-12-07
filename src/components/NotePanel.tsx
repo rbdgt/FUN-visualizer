@@ -24,6 +24,18 @@ function OctaveButton({ label, onClick, title }: { label: string; onClick: () =>
 }
 
 /**
+ * Drop focus after a toggle.
+ *
+ * The note listener runs on `window`, so a focused checkbox would keep swallowing Space
+ * (toggling itself instead of freezing the scope). Blurring keeps the keyboard where the
+ * player expects it: on the app.
+ */
+function blurAfterToggle(): void {
+  const active = document.activeElement
+  if (active instanceof HTMLElement) active.blur()
+}
+
+/**
  * Note input controls.
  *
  * Notes are transient: they trigger the envelope and feed the velocity source, but they are
@@ -36,7 +48,14 @@ export function NotePanel({ input }: { input: NoteInputController }) {
   return (
     <Panel title="Note input" subtitle="Computer keys or a MIDI device trigger the envelope">
       <div className="flex flex-col gap-3">
-        <Toggle checked={input.keysEnabled} onChange={input.toggleKeys} label="Computer keys" />
+        <Toggle
+          checked={input.keysEnabled}
+          onChange={() => {
+            input.toggleKeys()
+            blurAfterToggle()
+          }}
+          label="Computer keys"
+        />
 
         <div className="flex items-center gap-2">
           <span className="text-[11px] uppercase tracking-wider text-[color:var(--text-muted)]">
@@ -73,7 +92,14 @@ export function NotePanel({ input }: { input: NoteInputController }) {
         />
 
         {input.midiSupported ? (
-          <Toggle checked={input.midiEnabled} onChange={input.toggleMidi} label="MIDI device" />
+          <Toggle
+            checked={input.midiEnabled}
+            onChange={() => {
+              input.toggleMidi()
+              blurAfterToggle()
+            }}
+            label="MIDI device"
+          />
         ) : (
           <p className="text-[11px] text-[color:var(--text-muted)]">
             This browser has no Web MIDI (Safari), so only the keyboard is available.
@@ -90,9 +116,17 @@ export function NotePanel({ input }: { input: NoteInputController }) {
 
         <div className="flex flex-col gap-0.5 border-t border-[color:var(--border-subtle)] pt-2 text-[10px] text-[color:var(--text-muted)]">
           <div className="tabular flex items-center justify-between gap-2">
-            <span>{note.active ? noteName(note.note) : '—'}</span>
             <span>
-              vel {unitToVelocity(note.velocity)} ({note.velocity.toFixed(3)})
+              {note.active
+                ? `${noteName(note.note)} · held`
+                : input.lastNote !== null
+                  ? `${noteName(input.lastNote)} · last`
+                  : '—'}
+            </span>
+            <span>
+              {note.active
+                ? `vel ${unitToVelocity(note.velocity)} (${note.velocity.toFixed(3)})`
+                : 'idle'}
             </span>
           </div>
           <div className="tabular flex items-center justify-between gap-2">

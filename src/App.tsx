@@ -91,11 +91,23 @@ function App() {
   const [presetId, setPresetId] = useState(() => boot?.presetId ?? CUSTOM_PRESET_ID)
   const [snapshot, setSnapshot] = useState<EngineSnapshot>(() => engine.snapshot())
   const [patchNotice, setPatchNotice] = useState<string | null>(null)
-  // Note input is transient: it overlays the patch for the engine tick and never edits it.
-  const noteInput = useNoteInput()
-  const noteHz = noteInput.note.active ? noteToFrequency(noteInput.note.note) : null
   // Audio is optional and starts muted; the graph is only built when the user switches it on.
-  const audio = useAudioPreview(engine, boot?.audio, noteHz)
+  const audio = useAudioPreview(engine, boot?.audio)
+  // The carrier latches to the last note played, so a release tail keeps its own pitch and
+  // A440 is only the at-rest default (before the first note, or after touching the slider).
+  const [latchedNote, setLatchedNote] = useState<number | null>(null)
+  const handleNoteOn = useCallback(
+    (note: number) => {
+      setLatchedNote(note)
+      // Called from inside the key event, so the pitch moves with the attack, not a frame later.
+      audio.setNoteCarrier(noteToFrequency(note))
+    },
+    [audio],
+  )
+  // Note input is transient: it overlays the patch for the engine tick and never edits it.
+  const noteInput = useNoteInput({ onNoteOn: handleNoteOn })
+  const noteHz = latchedNote !== null ? noteToFrequency(latchedNote) : null
+  const noteLabel = latchedNote !== null ? noteName(latchedNote) : null
 
   useEffect(() => {
     if (!patchNotice) return
@@ -176,6 +188,15 @@ function App() {
     setPresetId(CUSTOM_PRESET_ID)
     setSources(next)
   }, [])
+
+  // Touching the Carrier slider hands pitch control back to it, so drop the latched note.
+  const handleAudioSettings = useCallback(
+    (next: AudioPreviewSettings) => {
+      if (next.frequencyHz !== audio.settings.frequencyHz) setLatchedNote(null)
+      audio.setSettings(next)
+    },
+    [audio],
+  )
 
   const handlePresetChange = useCallback(
     (id: string) => {
@@ -264,9 +285,9 @@ function App() {
             settings={audio.settings}
             value={snapshot.slots[audio.settings.slotId].y}
             noteHz={noteHz}
-            noteLabel={noteInput.note.active ? noteName(noteInput.note.note) : null}
+            noteLabel={noteLabel}
             onToggle={audio.toggle}
-            onChange={audio.setSettings}
+            onChange={handleAudioSettings}
           />
         </div>
 

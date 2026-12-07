@@ -21,10 +21,10 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), Note input panel (keys, octave, key velocity, MIDI device), Audio preview panel, 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1) |
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
-| Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. `Carrier follows note` sounds the played pitch (A4 = 440) and falls back to A440 when nothing is held. Settings persist; the on/off flag does not |
+| Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. `Carrier follows note` sounds the played pitch (A4 = 440), written with a 2 ms ramp so it arrives with the attack, and **latches**: a released note keeps its pitch through the release until the Carrier slider is touched. Settings persist; the on/off flag does not |
 | Note input | Computer keyboard (`event.code`, piano rows, `Z`/`X` octave) and Web MIDI devices. Monophonic with last-note priority; notes open the gate and drive the velocity source through a transient overlay, so the patch, its preset id and `localStorage` are never touched. Keystrokes use a "Key velocity" setting because they cannot carry one; MIDI devices send their own note and velocity. Off by default; released on blur/hide |
 | Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests + a gzipped bundle budget (100 kB), `BASE_PATH` derived from repo name. Pull requests run the same gate and stop before the deploy job |
-| Tests | 119 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and graph wiring, note input and MIDI parsing |
+| Tests | 124 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and graph wiring, note input, focus rules and MIDI parsing |
 
 ## What happened, in commits
 
@@ -79,6 +79,8 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Note input is an overlay, never a patch edit | `SourcesConfig` is the saved patch: writing a keystroke's gate/velocity into it would mark the patch "Custom", persist a transient value and fight the velocity slider. The engine is handed `applyNoteInput(sources, note)` instead, so the patch keeps its own values underneath |
 | No note/KEYNUM source for the FUNs | The manuals in `docs/fun-research.md` contain no KEYNUM source, so exposing a note input to the equations would be an unsourced invention (rule 5). The note currently reaches only the envelope/velocity overlay and the audio carrier |
 | Keyboard velocity is a setting, not a measurement | A computer keyboard cannot report velocity; pretending otherwise would be a lie in the UI. MIDI devices supply the real value, keystrokes use 0.79 (≈100/127) until changed |
+| Only *text* fields keep keystrokes | The first guard skipped any form control, so clicking the "Computer keys" checkbox (or a slider, or a trace toggle) silently killed the keyboard — the bug that sent this branch back. `isTextEntryTarget()` allows checkboxes, ranges and buttons to hold focus, and the toggles blur themselves so Space keeps freezing |
+| The played pitch latches | Returning the carrier to A440 on note-off shifted the pitch *during the release tail*, which is audibly wrong. The last note played now owns the carrier through the release and beyond; moving the Carrier slider (or switching follow off) hands control back. A440 is only the at-rest default |
 
 ## Known gaps and open questions
 
@@ -120,9 +122,9 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 ```bash
 node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vite 8's floor
 npm run typecheck   # clean
-npm test            # 119 passed (14 files)
+npm test            # 124 passed (15 files)
 npm run lint        # clean
-npm run build       # ~291 kB JS, ~15 kB CSS raw / ~90 kB gzipped (CI budget 100 kB)
+npm run build       # ~292 kB JS, ~15 kB CSS raw / ~90 kB gzipped (CI budget 100 kB)
 ```
 
 `npm ci` was required here: the working copy arrived without `node_modules`. `fnm exec
@@ -150,7 +152,7 @@ GitHub Actions, latest run green.
 ```bash
 git pull --ff-only     # or: git fetch && git reset --hard origin/main
 npm ci
-npm test               # expect 119 passing
+npm test               # expect 124 passing
 npm run dev
 ```
 

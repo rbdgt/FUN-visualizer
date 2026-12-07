@@ -13,6 +13,12 @@ export interface AudioPreviewController {
   /** Must be called from a user gesture: it creates the AudioContext on first use. */
   toggle: () => void
   setSettings: (settings: AudioPreviewSettings) => void
+  /**
+   * Call this the instant a note starts, with that note's frequency. The value latches: a
+   * released note keeps its pitch through the release tail, and only touching the Carrier
+   * slider (or passing `null`) hands control back to the slider.
+   */
+  setNoteCarrier: (hz: number | null) => void
 }
 
 /**
@@ -28,8 +34,6 @@ export interface AudioPreviewController {
 export function useAudioPreview(
   engine: FunEngine,
   initial?: AudioPreviewSettings,
-  /** Frequency of the note being played, when note input is on; null when nothing is held. */
-  carrierNoteHz: number | null = null,
 ): AudioPreviewController {
   const [supported] = useState(() => AudioPreview.isSupported())
   const [enabled, setEnabled] = useState(false)
@@ -39,13 +43,31 @@ export function useAudioPreview(
 
   const previewRef = useRef<AudioPreview | null>(null)
   const settingsRef = useRef(settings)
-  /** Note-following carrier held in a ref so `toggle` can apply it right after `start()`. */
-  const carrierRef = useRef<number | null>(null)
+  /**
+   * The latched note frequency, before the "follow note" preference is applied. Kept in a
+   * ref so a note reaches the oscillator inside the key event, not on the next frame.
+   */
+  const noteCarrierRef = useRef<number | null>(null)
   // Mirror of `enabled` so `toggle` stays stable and never reads a stale closure.
   const enabledRef = useRef(false)
 
+  const applyCarrier = useCallback(() => {
+    const override = settingsRef.current.followNote ? noteCarrierRef.current : null
+    previewRef.current?.setCarrierOverride(override)
+  }, [])
+
+  const setNoteCarrier = useCallback(
+    (hz: number | null) => {
+      noteCarrierRef.current = hz
+      applyCarrier()
+    },
+    [applyCarrier],
+  )
+
   const setSettings = useCallback((next: AudioPreviewSettings) => {
     const clamped = clampSettings(next)
+    // Moving the Carrier slider resets the latch: the slider always wins when touched.
+    if (clamped.frequencyHz !== settingsRef.current.frequencyHz) noteCarrierRef.current = null
     settingsRef.current = clamped
     setSettingsState(clamped)
     previewRef.current?.setSettings(clamped)
@@ -70,10 +92,10 @@ export function useAudioPreview(
       previewRef.current = null
       return
     }
-    preview.setCarrierOverride(carrierRef.current)
+    applyCarrier()
     enabledRef.current = true
     setEnabled(true)
-  }, [supported])
+  }, [applyCarrier, supported])
 
   useEffect(() => {
     if (!enabled) return
@@ -117,12 +139,11 @@ export function useAudioPreview(
     }
   }, [enabled])
 
-  // A held note wins over the Carrier slider, but only when the audio panel asks it to.
+  // Switching "follow note" off hands the carrier back to the slider; switching it back on
+  // restores whatever note was latched.
   useEffect(() => {
-    const override = settings.followNote ? carrierNoteHz : null
-    carrierRef.current = override
-    previewRef.current?.setCarrierOverride(override)
-  }, [carrierNoteHz, settings.followNote])
+    applyCarrier()
+  }, [applyCarrier, settings.followNote])
 
   useEffect(() => {
     return () => {
@@ -132,5 +153,5 @@ export function useAudioPreview(
     }
   }, [])
 
-  return { enabled, supported, settings, toggle, setSettings }
+  return { enabled, supported, settings, toggle, setSettings, setNoteCarrier }
 }

@@ -127,6 +127,13 @@ export const DEFAULT_AUDIO_PREVIEW_SETTINGS: AudioPreviewSettings = {
  */
 export const SMOOTHING_TAU_SEC = 0.012
 
+/**
+ * Time constant for note-driven carrier changes. A played note should sound its pitch
+ * immediately, so this is short enough to read as an instant change and long enough not to
+ * click. Slider moves keep the slower, smoother `SMOOTHING_TAU_SEC`.
+ */
+export const NOTE_TAU_SEC = 0.002
+
 /** Slower ramp used when muting, so switching the preview off never pops. */
 export const MUTE_TAU_SEC = 0.03
 

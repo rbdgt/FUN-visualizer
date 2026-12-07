@@ -39,13 +39,15 @@ input, so `Velocity` can drive a FUN's `a` or `b` directly.
 
 **Note input.** Tick **Computer keys** in the *Note input* panel and the home rows play
 notes: `A S D F G H J K` are the white keys, `W E T Y U` the black ones, `Z`/`X` shift the
-octave and Space still freezes. Notes open the gate and drive the velocity source, exactly
-like the Gate button — but they are *transient*: nothing is written into the patch, so
-playing never marks it "Custom" or lands in a saved file. Keystrokes cannot carry velocity,
-so keyboard notes use the **Key velocity** setting (0.79 ≈ MIDI 100); a **MIDI device**
-(Web MIDI, Chrome/Edge/Firefox — not Safari) supplies its own note and velocity. Monophonic
-with last-note priority, and every note is released on blur or when the tab hides, so the
-envelope can never be left stuck at sustain.
+octave and Space still freezes. Keys play whenever a *text* field is not focused — buttons,
+checkboxes and sliders can hold focus without stealing the keyboard (only text-entry inputs,
+`textarea`, `select` and contenteditable hosts keep keystrokes). Notes open the gate and drive
+the velocity source, exactly like the Gate button — but they are *transient*: nothing is
+written into the patch, so playing never marks it "Custom" or lands in a saved file.
+Keystrokes cannot carry velocity, so keyboard notes use the **Key velocity** setting
+(0.79 ≈ MIDI 100); a **MIDI device** (Web MIDI, Chrome/Edge/Firefox — not Safari) supplies its
+own note and velocity. Monophonic with last-note priority, and every note is released on blur
+or when the tab hides, so the envelope can never be left stuck at sustain.
 
 **Audio preview.** Off by default and silent until you switch it on (so no autoplay warning
 ever appears). Pick the FUN that drives it, then the **destination** it drives — level
@@ -59,8 +61,10 @@ sounds the reference pitch (a 440 reset chip sits next to the slider). The path 
 compressor limiter → output`, so a feedback FUN can never clip harshly and the gain can never
 exceed the Level slider. It goes silent whenever the tab is hidden — the engine clock is
 `requestAnimationFrame`-driven, so the signal is frozen then and a held value would just drone.
-**Carrier follows note** makes it sound the pitch you actually play (A4 = 440 Hz) and fall back
-to A440 when nothing is held.
+**Carrier follows note** makes it sound the pitch you actually play (A4 = 440 Hz), and that
+pitch *latches*: it holds through the release tail and stays put until you move the Carrier
+slider, which hands control back to the slider. A440 is the at-rest default, before the first
+note.
 
 ## What it models
 
@@ -106,13 +110,14 @@ src/
 ├── audio/                  # the only code that touches Web Audio
 │   ├── mapping.ts          # pure y → level / detune / cutoff mappings (unit tested)
 │   ├── preview.ts          # oscillator → biquad → gain (0) → compressor → destination
-│   └── __tests__/          # 27 tests: mappings + graph wiring against a fake context
+│   └── __tests__/          # 29 tests: mappings + graph wiring against a fake context
 ├── input/                  # note input, pure: keys, note stack, patch overlay
 │   ├── notes.ts            # note names, A440 tuning, velocity conversion
 │   ├── keyMap.ts           # event.code → semitone (piano rows), octave shift
 │   ├── noteStack.ts        # monophonic last-note priority
 │   ├── overlay.ts          # held note → effective SourcesConfig (never mutates the patch)
-│   └── __tests__/          # 18 tests
+│   ├── focus.ts            # which keystrokes belong to a field rather than the keyboard
+│   └── __tests__/          # 21 tests
 ├── midi/                   # Web MIDI behind an injectable access object
 │   ├── midiMessage.ts      # note on/off parsing; CC, pitch bend, clock ignored
 │   ├── webMidi.ts          # attach / statechange / detach

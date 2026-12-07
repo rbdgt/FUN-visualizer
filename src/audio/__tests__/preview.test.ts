@@ -3,7 +3,9 @@ import {
   CARRIER_CEIL_HZ,
   CARRIER_FLOOR_HZ,
   DEFAULT_AUDIO_PREVIEW_SETTINGS,
+  NOTE_TAU_SEC,
   PITCH_TRACK_MAX_CENTS,
+  SMOOTHING_TAU_SEC,
   cutoffFor,
   gainFor,
 } from '../mapping'
@@ -16,17 +18,26 @@ import { AudioPreview } from '../preview'
  * `window.setTimeout`, so a handful of classes is enough to assert the graph it builds and
  * the automation it schedules.
  */
+interface Automation {
+  target: number
+  time: number
+  tau: number
+}
+
 class FakeParam {
   value: number
   targets: number[] = []
+  /** Every scheduled change, so tests can assert the smoothing used. */
+  automations: Automation[] = []
 
   constructor(value: number) {
     this.value = value
   }
 
-  setTargetAtTime(target: number): void {
+  setTargetAtTime(target: number, time = 0, tau = 0): void {
     this.value = target
     this.targets.push(target)
+    this.automations.push({ target, time, tau })
   }
 
   cancelScheduledValues(): void {
@@ -422,7 +433,7 @@ describe('audio preview graph', () => {
     expect(gain.gain.value).toBeCloseTo(DEFAULT_AUDIO_PREVIEW_SETTINGS.level, 6)
   })
 
-  it('sounds a played note and falls back to the carrier setting', () => {
+  it('sounds a played note at once and keeps it latched', () => {
     installFakeAudio()
     const preview = createPreview()
     // An override set before the graph exists is used when it is built.
@@ -431,10 +442,18 @@ describe('audio preview graph', () => {
     const [oscillator] = contexts[0].oscillators
     expect(oscillator.frequency.value).toBeCloseTo(220, 6)
 
+    // A note change is written with the fast constant, so it is audible immediately.
     preview.setCarrierOverride(261.63)
     expect(oscillator.frequency.value).toBeCloseTo(261.63, 6)
+    expect(oscillator.frequency.automations.at(-1)?.tau).toBe(NOTE_TAU_SEC)
 
-    // Releasing the note returns to the Carrier setting (A440 by default).
+    // Signal updates never move the carrier: releasing a note leaves the pitch alone, which
+    // is exactly what used to snap it back to A440 during the release tail.
+    preview.update(0.4)
+    preview.update(-1)
+    expect(oscillator.frequency.value).toBeCloseTo(261.63, 6)
+
+    // Clearing the latch returns to the Carrier setting.
     preview.setCarrierOverride(null)
     expect(oscillator.frequency.value).toBeCloseTo(
       DEFAULT_AUDIO_PREVIEW_SETTINGS.frequencyHz,
@@ -446,5 +465,38 @@ describe('audio preview graph', () => {
     expect(oscillator.frequency.value).toBe(CARRIER_FLOOR_HZ)
     preview.setCarrierOverride(999999)
     expect(oscillator.frequency.value).toBe(CARRIER_CEIL_HZ)
+  })
+
+  it('gives pitch control back to the Carrier slider when it is moved', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [oscillator] = contexts[0].oscillators
+
+    preview.setCarrierOverride(261.63)
+    expect(oscillator.frequency.value).toBeCloseTo(261.63, 6)
+
+    // Dragging the Carrier slider must win over the latched note...
+    preview.setSettings({ ...DEFAULT_AUDIO_PREVIEW_SETTINGS, frequencyHz: 330 })
+    expect(oscillator.frequency.value).toBeCloseTo(330, 6)
+    // ...and that write uses the smooth slider constant rather than the note one.
+    expect(oscillator.frequency.automations.at(-1)?.tau).toBe(SMOOTHING_TAU_SEC)
+
+    // Any other setting change leaves the latch alone.
+    preview.setCarrierOverride(392)
+    preview.setSettings({ ...DEFAULT_AUDIO_PREVIEW_SETTINGS, frequencyHz: 330, level: 0.2 })
+    expect(oscillator.frequency.value).toBeCloseTo(392, 6)
+  })
+
+  it('keeps the latched note across a stop and restart', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [oscillator] = contexts[0].oscillators
+
+    preview.setCarrierOverride(196)
+    preview.stop()
+    expect(preview.start()).toBe(true)
+    expect(oscillator.frequency.value).toBeCloseTo(196, 6)
   })
 })

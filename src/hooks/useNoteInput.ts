@@ -1,6 +1,8 @@
 // src/hooks/useNoteInput.ts
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { OCTAVE_DOWN_CODE, OCTAVE_UP_CODE, clampOctave, keyNote } from '../input/keyMap'
+import { isTextEntryTarget } from '../input/focus'
+import type { FocusTargetLike } from '../input/focus'
 import {
   createNoteInputState,
   currentNote,
@@ -16,9 +18,20 @@ import type { MidiNoteEvent } from '../midi/midiMessage'
 /** Keystrokes cannot carry velocity, so keyboard notes use this value (about 100/127). */
 export const KEY_VELOCITY_DEFAULT = 0.79
 
+export interface NoteInputOptions {
+  /**
+   * Called synchronously when a note *starts*, inside the key or MIDI event - before any
+   * React state update - so a latency-sensitive listener (the audio carrier) can react
+   * immediately. Never called on release: the pitch is meant to latch.
+   */
+  onNoteOn?: (note: number) => void
+}
+
 export interface NoteInputController {
   /** What is sounding right now (monophonic, last-note priority). */
   note: NoteState
+  /** The most recent note played, held or not; `null` until the first note. */
+  lastNote: number | null
   keysEnabled: boolean
   toggleKeys: () => void
   octave: number
@@ -39,10 +52,14 @@ export interface NoteInputController {
  * "custom" or lands in `localStorage`. Notes are released on blur, on tab hide and on
  * unmount, because a key let go of while the window is unfocused would otherwise leave the
  * envelope parked at sustain.
+ *
+ * Keys play whenever a *text-entry* field does not hold focus - see `isTextEntryTarget()`.
+ * Buttons, checkboxes and sliders can keep focus without swallowing the keyboard.
  */
-export function useNoteInput(): NoteInputController {
+export function useNoteInput(options: NoteInputOptions = {}): NoteInputController {
   const stackRef = useRef<NoteInputState>(createNoteInputState())
   const [note, setNote] = useState<NoteState>(idleNote)
+  const [lastNote, setLastNote] = useState<number | null>(null)
 
   const [keysEnabled, setKeysEnabled] = useState(false)
   const [midiEnabled, setMidiEnabled] = useState(false)
@@ -57,6 +74,11 @@ export function useNoteInput(): NoteInputController {
   const connectorRef = useRef<MidiConnector | null>(null)
   /** MIDI note chosen when each physical key went down, so an octave change cannot orphan it. */
   const keyedRef = useRef(new Map<string, number>())
+  /** `onNoteOn` kept in a ref: the keyboard listener must not re-subscribe every render. */
+  const onNoteOnRef = useRef(options.onNoteOn)
+  useEffect(() => {
+    onNoteOnRef.current = options.onNoteOn
+  }, [options.onNoteOn])
 
   const publish = useCallback(() => {
     setNote(currentNote(stackRef.current))
@@ -85,14 +107,10 @@ export function useNoteInput(): NoteInputController {
   useEffect(() => {
     if (!keysEnabled) return
 
-    const isFormControl = (target: EventTarget | null) => {
-      const tag = (target as HTMLElement | null)?.tagName ?? ''
-      return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON'
-    }
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (isFormControl(event.target)) return
+      // Only text-entry fields keep their keystrokes; buttons, checkboxes and sliders do not.
+      if (isTextEntryTarget(event.target as FocusTargetLike | null)) return
 
       if (event.code === OCTAVE_DOWN_CODE || event.code === OCTAVE_UP_CODE) {
         const direction = event.code === OCTAVE_UP_CODE ? 1 : -1
@@ -106,6 +124,10 @@ export function useNoteInput(): NoteInputController {
       event.preventDefault()
       keyedRef.current.set(event.code, midiNote)
       pressNote(stackRef.current, midiNote, keyVelocityRef.current)
+      // Notify before the state update renders, so latency-sensitive listeners (the audio
+      // carrier) move on the key press itself rather than a frame later.
+      setLastNote(midiNote)
+      onNoteOnRef.current?.(midiNote)
       publish()
     }
 
@@ -145,8 +167,13 @@ export function useNoteInput(): NoteInputController {
   // --- MIDI devices ------------------------------------------------------------------
   const onMidiNote = useCallback(
     (event: MidiNoteEvent) => {
-      if (event.type === 'noteOn') pressNote(stackRef.current, event.note, event.velocity)
-      else releaseNote(stackRef.current, event.note)
+      if (event.type === 'noteOn') {
+        pressNote(stackRef.current, event.note, event.velocity)
+        setLastNote(event.note)
+        onNoteOnRef.current?.(event.note)
+      } else {
+        releaseNote(stackRef.current, event.note)
+      }
       publish()
     },
     [publish],
@@ -189,6 +216,7 @@ export function useNoteInput(): NoteInputController {
 
   return {
     note,
+    lastNote,
     keysEnabled,
     toggleKeys: () => setKeysEnabled((current) => !current),
     octave,

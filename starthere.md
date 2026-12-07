@@ -21,7 +21,7 @@ npm run dev      # http://localhost:5173
 | --- | --- |
 | `npm run dev` | UI with hot reload |
 | `npm run typecheck` | `tsc` strict, no errors |
-| `npm test` | 119 Vitest tests, all passing |
+| `npm test` | 124 Vitest tests, all passing |
 | `npm run lint` | ESLint clean |
 | `npm run build` | `dist/` budget: 100 kB gzipped JS+CSS (~88 kB today, enforced by CI) |
 
@@ -41,7 +41,7 @@ All five are green as of commit `16ac37d`. If any are red, fix that before addin
 | `src/lib/controlScale.ts` | Linear/log slider mapping, step snapping |
 | `src/components/` | `HeaderBar`, `SourcesPanel`, `AudioPanel`, `FunCard`/`FunRack`, `Oscilloscope`, shared `controls` |
 | `src/audio/` | Optional Web Audio preview: `mapping.ts` (pure y → level/detune/cutoff, one destination at a time) and `preview.ts` (oscillator → biquad → gain 0 → compressor) |
-| `src/input/` | Note input (pure): `notes.ts` (A440 tuning, velocity), `keyMap.ts` (keyboard rows), `noteStack.ts` (last-note priority), `overlay.ts` (note → effective sources, never the patch) |
+| `src/input/` | Note input (pure): `notes.ts` (A440 tuning, velocity), `keyMap.ts` (keyboard rows), `noteStack.ts` (last-note priority), `overlay.ts` (note → effective sources, never the patch), `focus.ts` (which keystrokes belong to a field) |
 | `src/midi/` | `midiMessage.ts` (note on/off parsing) and `webMidi.ts` (device access behind an injectable interface) |
 | `src/hooks/useEngineLoop.ts` | rAF → `engine.advance()` → draw |
 | `src/hooks/useAudioPreview.ts` | rAF → `engine.snapshot()` → preview; owns the muted-by-default toggle |

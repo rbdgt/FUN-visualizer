@@ -20,6 +20,7 @@
  */
 import {
   MUTE_TAU_SEC,
+  NOTE_TAU_SEC,
   SMOOTHING_TAU_SEC,
   DEFAULT_AUDIO_PREVIEW_SETTINGS,
   carrierFor,
@@ -154,15 +155,18 @@ export class AudioPreview {
   /**
    * Sound a played note's pitch (`hz`), or return to the Carrier setting with `null`.
    *
-   * Called whenever note input changes. The value is clamped to a sane audio range, so an
-   * extreme MIDI note cannot ask for 0 Hz or something above Nyquist.
+   * Called when a note starts and stays latched afterwards - a released note keeps its pitch
+   * through the release tail, so the last thing you played is the pitch you hear. The write
+   * uses `NOTE_TAU_SEC` so the note sounds its own pitch immediately instead of gliding to it.
+   * The value is clamped to a sane audio range, so an extreme MIDI note cannot ask for 0 Hz
+   * or something above Nyquist.
    */
   setCarrierOverride(hz: number | null): void {
     const next = hz === null ? null : clampCarrier(hz)
     if (next === this.carrierOverride) return
     this.carrierOverride = next
     this.lastFrequency = Number.NaN
-    this.writeFrequency()
+    this.writeFrequency(NOTE_TAU_SEC)
   }
 
   setSettings(settings: AudioPreviewSettings): void {
@@ -171,6 +175,9 @@ export class AudioPreview {
     if (this.oscillator && this.settings.waveform !== previous.waveform) {
       this.oscillator.type = this.settings.waveform
     }
+    // Touching the Carrier slider deliberately hands pitch control back to it; a latched note
+    // would otherwise leave the slider looking broken.
+    if (this.settings.frequencyHz !== previous.frequencyHz) this.carrierOverride = null
     // Shape and resonance are user settings rather than modulated values, so they are applied
     // here and now — including while stopped, so the next `start()` picks them up.
     this.applyFilter()
@@ -272,13 +279,13 @@ export class AudioPreview {
     filter.Q.value = filterQ
   }
 
-  private writeFrequency(): void {
+  private writeFrequency(tau: number = SMOOTHING_TAU_SEC): void {
     const context = this.context
     const oscillator = this.oscillator
     if (!context || !oscillator) return
     const target = carrierFor(this.settings, this.carrierOverride)
     if (Math.abs(target - this.lastFrequency) < EPSILON) return
-    oscillator.frequency.setTargetAtTime(target, context.currentTime, SMOOTHING_TAU_SEC)
+    oscillator.frequency.setTargetAtTime(target, context.currentTime, tau)
     this.lastFrequency = target
   }
 
