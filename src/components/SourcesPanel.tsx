@@ -76,8 +76,8 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
           </span>
         </div>
         <Select
-          label="Shape"
           value={lfo.waveform}
+          ariaLabel={`${label} shape`}
           onChange={(value) => patchLfo(key, { waveform: value as LfoWaveform })}
         >
           {WAVEFORMS.map((waveform) => (
@@ -125,7 +125,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
       onToggleCollapsed={() => setCollapsed((current) => !current)}
     >
       {/* `@container`: the two-column groups below respond to this pane's width, not the viewport. */}
-      <div className="@container flex flex-col gap-3">
+      <div className="@container flex flex-col gap-2">
         <div className="grid gap-2 @3xs:grid-cols-2">
           <SliderRow
             label="Input A"
@@ -215,10 +215,8 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
           />
         </div>
 
-        <div className="grid gap-2 @3xs:grid-cols-2">
-          {lfoSection('lfo1', 'LFO 1')}
-          {lfoSection('lfo2', 'LFO 2')}
-        </div>
+        {lfoSection('lfo1', 'LFO 1')}
+        {lfoSection('lfo2', 'LFO 2')}
 
         <div className="flex flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)]/40 p-2">
           <div className="flex items-center justify-between gap-2">
@@ -231,7 +229,9 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
           </div>
           <div className="grid gap-2 @3xs:grid-cols-2">
             <SliderRow
-              label="Attack"
+              label="A"
+              ariaLabel="Attack"
+              title="Attack time"
               value={config.env.attackSec}
               min={0}
               max={2}
@@ -241,7 +241,9 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               resets={[0]}
             />
             <SliderRow
-              label="Decay"
+              label="D"
+              ariaLabel="Decay"
+              title="Decay time"
               value={config.env.decaySec}
               min={0}
               max={2}
@@ -251,7 +253,9 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               resets={[0]}
             />
             <SliderRow
-              label="Sustain"
+              label="S"
+              ariaLabel="Sustain"
+              title="Sustain level"
               value={config.env.sustainLevel}
               min={0}
               max={1}
@@ -262,7 +266,9 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               resets={[0, 1]}
             />
             <SliderRow
-              label="Release"
+              label="R"
+              ariaLabel="Release"
+              title="Release time"
               value={config.env.releaseSec}
               min={0}
               max={3}

@@ -86,6 +86,11 @@ export interface SliderRowProps {
   /** Log ranges (e.g. 0.05..20 Hz) keep their useful part spread across the slider. */
   scale?: ScaleKind
   title?: string
+  /**
+   * Accessible name for the numeric field, when `label` is an abbreviation the eye can read
+   * but a screen reader cannot ("A" for Attack).
+   */
+  ariaLabel?: string
 }
 
 export function SliderRow({
@@ -100,6 +105,7 @@ export function SliderRow({
   decimals,
   scale = 'linear',
   title,
+  ariaLabel,
 }: SliderRowProps) {
   const places = decimals ?? decimalsForStep(step)
   // While the field is focused the raw text is kept locally, so typing "-" or "0." does
@@ -138,7 +144,7 @@ export function SliderRow({
             type="text"
             inputMode="decimal"
             value={draft ?? value.toFixed(places)}
-            aria-label={`${label} value`}
+            aria-label={ariaLabel ?? `${label} value`}
             title="Type a value, or press Up/Down (Shift for x10)"
             onFocus={(event) => {
               setDraft(value.toFixed(places))
