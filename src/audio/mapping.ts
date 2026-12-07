@@ -51,6 +51,11 @@ export const PREVIEW_SLOTS: FunSlotId[] = ['fun1', 'fun2', 'fun3', 'fun4']
 
 export const FREQUENCY_MIN = 40
 export const FREQUENCY_MAX = 2000
+/**
+ * Concert A: the reference the pitch destination detunes around, so a `y` of 0 sounds the
+ * pitch you would actually tune to. Also offered as a one-click reset on the Carrier slider.
+ */
+export const DEFAULT_CARRIER_HZ = 440
 export const LEVEL_MIN = 0
 export const LEVEL_MAX = 1
 export const DRIVE_MIN = 0
@@ -84,7 +89,7 @@ export interface AudioPreviewSettings {
    * scales this; otherwise it is the steady gain.
    */
   level: number
-  /** Carrier frequency in Hz before pitch tracking. */
+  /** Carrier frequency in Hz before pitch tracking. A440 by default. */
   frequencyHz: number
   /** Filter shape used when the destination is the cutoff. */
   filterType: PreviewFilterType
@@ -100,7 +105,7 @@ export const DEFAULT_AUDIO_PREVIEW_SETTINGS: AudioPreviewSettings = {
   destination: 'level',
   drive: DRIVE_MAX,
   level: 0.35,
-  frequencyHz: 220,
+  frequencyHz: DEFAULT_CARRIER_HZ,
   filterType: 'lowpass',
   filterCutoffHz: 1200,
   filterQ: 0.9,

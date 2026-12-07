@@ -1,6 +1,7 @@
 import {
   CUTOFF_MAX,
   CUTOFF_MIN,
+  DEFAULT_CARRIER_HZ,
   DRIVE_MAX,
   DRIVE_MIN,
   FREQUENCY_MAX,
@@ -168,7 +169,8 @@ export function AudioPanel({
           unit="Hz"
           decimals={0}
           onChange={(frequencyHz) => patch({ frequencyHz })}
-          title="Oscillator frequency before tracking (40 .. 2000 Hz)"
+          resets={[DEFAULT_CARRIER_HZ]}
+          title="Oscillator frequency before tracking (40 .. 2000 Hz). Defaults to A440, the reference the pitch destination detunes around"
         />
 
         {settings.destination === 'cutoff' ? (

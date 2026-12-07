@@ -21,7 +21,7 @@ npm run dev      # http://localhost:5173
 | --- | --- |
 | `npm run dev` | UI with hot reload |
 | `npm run typecheck` | `tsc` strict, no errors |
-| `npm test` | 85 Vitest tests, all passing |
+| `npm test` | 86 Vitest tests, all passing |
 | `npm run lint` | ESLint clean |
 | `npm run build` | `dist/` under ~290 kB |
 

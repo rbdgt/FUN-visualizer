@@ -5,7 +5,7 @@ green for `d9f10c0`. Live at https://rbdgt.github.io/FUN-visualizer/
 
 > **Branch note:** the audio preview (below) was built on `feat/audio-preview` and is not
 > on `main` yet. That branch adds `src/audio/`, `src/hooks/useAudioPreview.ts` and
-> `src/components/AudioPanel.tsx`, and takes the suite to 85 tests. The preview is an
+> `src/components/AudioPanel.tsx`, and takes the suite to 86 tests. The preview is an
 > audition bench: one FUN drives one destination (level, pitch or filter cutoff) through one
 > Drive amount, deliberately not a multi-route V.A.S.T. reconstruction.
 
@@ -24,7 +24,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
 | Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
 | Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests, `BASE_PATH` derived from repo name |
-| Tests | 85 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
+| Tests | 86 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
 
 ## What happened, in commits
 
@@ -112,7 +112,7 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 ```bash
 node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vite 8's floor
 npm run typecheck   # clean
-npm test            # 85 passed (8 files)
+npm test            # 86 passed (8 files)
 npm run lint        # clean
 npm run build       # ~282 kB JS, ~15 kB CSS
 ```
@@ -143,7 +143,7 @@ GitHub Actions, latest run green.
 ```bash
 git pull --ff-only     # or: git fetch && git reset --hard origin/main
 npm ci
-npm test               # expect 85 passing
+npm test               # expect 86 passing
 npm run dev
 ```
 

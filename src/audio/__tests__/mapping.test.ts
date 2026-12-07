@@ -6,6 +6,7 @@ import {
   CUTOFF_MIN,
   CUTOFF_TRACK_MAX_OCTAVES,
   DEFAULT_AUDIO_PREVIEW_SETTINGS,
+  DEFAULT_CARRIER_HZ,
   DRIVE_MAX,
   FREQUENCY_MAX,
   FREQUENCY_MIN,
@@ -96,6 +97,16 @@ describe('audio preview mapping', () => {
     // Any other destination leaves the carrier alone.
     expect(frequencyFor({ ...tracked, destination: 'level' }, 1)).toBeCloseTo(220, 6)
     expect(frequencyFor({ ...tracked, destination: 'cutoff' }, 1)).toBeCloseTo(220, 6)
+  })
+
+  it('tunes the default pitch destination around concert A', () => {
+    const pitch = { ...settings, destination: 'pitch' as const }
+    expect(settings.frequencyHz).toBe(DEFAULT_CARRIER_HZ)
+    expect(DEFAULT_CARRIER_HZ).toBe(440)
+    // y = 0 is the reference pitch; full drive gives an octave either way.
+    expect(frequencyFor(pitch, 0)).toBeCloseTo(440, 6)
+    expect(frequencyFor(pitch, 1)).toBeCloseTo(880, 6)
+    expect(frequencyFor(pitch, -1)).toBeCloseTo(220, 6)
   })
   it('tracks the filter corner by four octaves at full drive', () => {
     expect(cutoffFor(1200, 0, 1)).toBeCloseTo(1200, 6)
