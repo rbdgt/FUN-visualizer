@@ -21,7 +21,7 @@ npm run dev      # http://localhost:5173
 | --- | --- |
 | `npm run dev` | UI with hot reload |
 | `npm run typecheck` | `tsc` strict, no errors |
-| `npm test` | 62 Vitest tests, all passing |
+| `npm test` | 77 Vitest tests, all passing |
 | `npm run lint` | ESLint clean |
 | `npm run build` | `dist/` under ~290 kB |
 
@@ -39,8 +39,10 @@ All five are green as of commit `d9f10c0`. If any are red, fix that before addin
 | `src/engine/engine.ts` | `FunEngine`: fixed-rate evaluator, ring buffers, snapshot |
 | `src/engine/presets.ts`, `patchFile.ts` | Example patches; patch save/load format with validation |
 | `src/lib/controlScale.ts` | Linear/log slider mapping, step snapping |
-| `src/components/` | `HeaderBar`, `SourcesPanel`, `FunCard`/`FunRack`, `Oscilloscope`, shared `controls` |
+| `src/components/` | `HeaderBar`, `SourcesPanel`, `AudioPanel`, `FunCard`/`FunRack`, `Oscilloscope`, shared `controls` |
+| `src/audio/` | Optional Web Audio preview: `mapping.ts` (pure y → gain/detune) and `preview.ts` (oscillator → gain 0 → compressor) |
 | `src/hooks/useEngineLoop.ts` | rAF → `engine.advance()` → draw |
+| `src/hooks/useAudioPreview.ts` | rAF → `engine.snapshot()` → preview; owns the muted-by-default toggle |
 | `src/styles/themes.css` | `studio` (dark) and `retro` (light LCD) tokens |
 | `docs/fun-research.md` | Provenance: what was transcribed, and every open question |
 | `.github/workflows/deploy.yml` | Build, gate on tests, publish to Pages |

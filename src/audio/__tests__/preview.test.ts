@@ -1,0 +1,272 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { DEFAULT_AUDIO_PREVIEW_SETTINGS, amplitudeFor } from '../mapping'
+import { AudioPreview } from '../preview'
+
+/**
+ * Minimal stand-in for the Web Audio API.
+ *
+ * The preview touches the platform only through `window.AudioContext` and
+ * `window.setTimeout`, so a handful of classes is enough to assert the graph it builds and
+ * the automation it schedules.
+ */
+class FakeParam {
+  value: number
+  targets: number[] = []
+
+  constructor(value: number) {
+    this.value = value
+  }
+
+  setTargetAtTime(target: number): void {
+    this.value = target
+    this.targets.push(target)
+  }
+
+  cancelScheduledValues(): void {
+    this.targets = []
+  }
+}
+
+class FakeNode {
+  outputs: FakeNode[] = []
+
+  connect(node: FakeNode): FakeNode {
+    this.outputs.push(node)
+    return node
+  }
+
+  disconnect(): void {
+    this.outputs = []
+  }
+}
+
+class FakeOscillator extends FakeNode {
+  type: string = 'sine'
+  frequency = new FakeParam(440)
+  detune = new FakeParam(0)
+  started = false
+  stopped = false
+
+  start(): void {
+    this.started = true
+  }
+
+  stop(): void {
+    this.stopped = true
+  }
+}
+
+class FakeGain extends FakeNode {
+  gain = new FakeParam(1)
+}
+
+class FakeLimiter extends FakeNode {
+  threshold = new FakeParam(-24)
+  knee = new FakeParam(30)
+  ratio = new FakeParam(12)
+  attack = new FakeParam(0.003)
+  release = new FakeParam(0.25)
+}
+
+class FakeContext {
+  state = 'suspended'
+  currentTime = 0
+  destination = new FakeNode()
+  oscillators: FakeOscillator[] = []
+  gains: FakeGain[] = []
+  limiters: FakeLimiter[] = []
+  closed = false
+
+  createOscillator(): FakeOscillator {
+    const oscillator = new FakeOscillator()
+    this.oscillators.push(oscillator)
+    return oscillator
+  }
+
+  createGain(): FakeGain {
+    const gain = new FakeGain()
+    this.gains.push(gain)
+    return gain
+  }
+
+  createDynamicsCompressor(): FakeLimiter {
+    const limiter = new FakeLimiter()
+    this.limiters.push(limiter)
+    return limiter
+  }
+
+  resume(): Promise<void> {
+    this.state = 'running'
+    return Promise.resolve()
+  }
+
+  suspend(): Promise<void> {
+    this.state = 'suspended'
+    return Promise.resolve()
+  }
+
+  close(): Promise<void> {
+    this.closed = true
+    this.state = 'closed'
+    return Promise.resolve()
+  }
+}
+
+type Scope = { window?: unknown }
+
+const contexts: FakeContext[] = []
+const previews: AudioPreview[] = []
+
+function installFakeAudio(): void {
+  class TrackedContext extends FakeContext {
+    constructor() {
+      super()
+      contexts.push(this)
+    }
+  }
+  ;(globalThis as Scope).window = {
+    AudioContext: TrackedContext,
+    setTimeout: globalThis.setTimeout,
+    clearTimeout: globalThis.clearTimeout,
+  }
+}
+
+function removeFakeAudio(): void {
+  delete (globalThis as Scope).window
+}
+
+function createPreview(): AudioPreview {
+  const preview = new AudioPreview(DEFAULT_AUDIO_PREVIEW_SETTINGS)
+  previews.push(preview)
+  return preview
+}
+
+afterEach(() => {
+  for (const preview of previews.splice(0)) preview.dispose()
+  contexts.length = 0
+  removeFakeAudio()
+})
+
+describe('audio preview graph', () => {
+  it('reports no Web Audio support and refuses to start', () => {
+    removeFakeAudio()
+    expect(AudioPreview.isSupported()).toBe(false)
+    expect(createPreview().start()).toBe(false)
+    expect(contexts).toHaveLength(0)
+  })
+
+  it('builds osc -> gain -> limiter -> destination only on start', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    expect(contexts).toHaveLength(0)
+
+    expect(preview.start()).toBe(true)
+    expect(preview.isRunning).toBe(true)
+
+    const [context] = contexts
+    const [oscillator] = context.oscillators
+    const [gain] = context.gains
+    const [limiter] = context.limiters
+    expect(context.oscillators).toHaveLength(1)
+    expect(oscillator.started).toBe(true)
+    expect(oscillator.type).toBe(DEFAULT_AUDIO_PREVIEW_SETTINGS.waveform)
+    expect(oscillator.frequency.value).toBe(DEFAULT_AUDIO_PREVIEW_SETTINGS.frequencyHz)
+    expect(oscillator.outputs).toEqual([gain])
+    expect(gain.outputs).toEqual([limiter])
+    expect(limiter.outputs).toEqual([context.destination])
+    // A limiter of last resort, per the engineering rules.
+    expect(limiter.threshold.value).toBeLessThan(0)
+    expect(limiter.ratio.value).toBeGreaterThan(1)
+  })
+
+  it('follows the control value with a gain that never exceeds the level', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [gain] = contexts[0].gains
+    const level = DEFAULT_AUDIO_PREVIEW_SETTINGS.level
+
+    preview.update(0)
+    expect(gain.gain.value).toBeCloseTo(amplitudeFor(0, level), 6)
+    preview.update(1)
+    expect(gain.gain.value).toBeCloseTo(level, 6)
+    preview.update(-1)
+    expect(gain.gain.value).toBe(0)
+    // Out-of-range and non-finite values are sanitised, never passed straight through.
+    preview.update(4)
+    expect(gain.gain.value).toBeLessThanOrEqual(1)
+    preview.update(Number.NaN)
+    expect(Number.isFinite(gain.gain.value)).toBe(true)
+  })
+
+  it('keeps a still signal off the automation queue', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [gain] = contexts[0].gains
+    preview.update(0.25)
+    const scheduled = gain.gain.targets.length
+    preview.update(0.25)
+    preview.update(0.25)
+    expect(gain.gain.targets).toHaveLength(scheduled)
+  })
+
+  it('ramps to silence when stopped and restarts without duplicating nodes', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    preview.update(0.5)
+    const [context] = contexts
+    const [gain] = context.gains
+
+    preview.stop()
+    expect(preview.isRunning).toBe(false)
+    expect(gain.gain.targets.at(-1)).toBe(0)
+
+    // A stopped preview ignores signal updates, so it cannot unmute itself.
+    preview.update(1)
+    expect(gain.gain.value).toBe(0)
+
+    expect(preview.start()).toBe(true)
+    expect(contexts).toHaveLength(1)
+    expect(context.oscillators).toHaveLength(1)
+    expect(preview.isRunning).toBe(true)
+    expect(gain.gain.value).toBeGreaterThan(0)
+  })
+
+  it('applies waveform and carrier changes to the live graph', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [oscillator] = contexts[0].oscillators
+
+    preview.setSettings({
+      ...DEFAULT_AUDIO_PREVIEW_SETTINGS,
+      waveform: 'square',
+      frequencyHz: 440,
+    })
+    expect(oscillator.type).toBe('square')
+    expect(oscillator.frequency.value).toBe(440)
+
+    // Settings edited while stopped are re-asserted by the next start.
+    preview.stop()
+    preview.setSettings({ ...DEFAULT_AUDIO_PREVIEW_SETTINGS, frequencyHz: 110 })
+    expect(oscillator.frequency.value).toBe(440)
+    preview.start()
+    expect(oscillator.frequency.value).toBe(110)
+  })
+
+  it('tears the graph down on dispose', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [context] = contexts
+    const [oscillator] = context.oscillators
+
+    preview.dispose()
+    expect(oscillator.stopped).toBe(true)
+    expect(oscillator.outputs).toHaveLength(0)
+    expect(context.closed).toBe(true)
+    expect(preview.isRunning).toBe(false)
+  })
+})

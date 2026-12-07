@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { clampSettings } from './audio/mapping'
+import type { AudioPreviewSettings } from './audio/mapping'
+import { AudioPanel } from './components/AudioPanel'
 import { HeaderBar } from './components/HeaderBar'
 import type { ThemeId } from './components/HeaderBar'
 import { FunRack } from './components/FunRack'
@@ -17,6 +20,7 @@ import {
 import type { Patch } from './engine/patchFile'
 import { CUSTOM_PRESET_ID, PRESET_MAP, PRESETS } from './engine/presets'
 import { createSourcesConfig } from './engine/sources'
+import { useAudioPreview } from './hooks/useAudioPreview'
 import type {
   FunEquationId,
   FunSlotConfig,
@@ -35,6 +39,8 @@ interface StoredState {
   theme: ThemeId
   timebaseMs: number
   presetId: string
+  /** Preview settings only: the on/off flag is never stored, so a reload stays silent. */
+  audio: AudioPreviewSettings
 }
 
 /** Restore a saved session, rejecting anything whose equation or source no longer exists. */
@@ -56,6 +62,7 @@ function loadStored(): StoredState | null {
       theme: storedTheme === 'retro' || storedTheme === 'k2000' ? 'retro' : 'studio',
       timebaseMs: typeof parsed.timebaseMs === 'number' ? parsed.timebaseMs : 250,
       presetId: typeof parsed.presetId === 'string' ? parsed.presetId : CUSTOM_PRESET_ID,
+      audio: clampSettings(parsed.audio),
     }
   } catch {
     return null
@@ -80,6 +87,8 @@ function App() {
   const [presetId, setPresetId] = useState(() => boot?.presetId ?? CUSTOM_PRESET_ID)
   const [snapshot, setSnapshot] = useState<EngineSnapshot>(() => engine.snapshot())
   const [patchNotice, setPatchNotice] = useState<string | null>(null)
+  // Audio is optional and starts muted; the graph is only built when the user switches it on.
+  const audio = useAudioPreview(engine, boot?.audio)
 
   useEffect(() => {
     if (!patchNotice) return
@@ -108,13 +117,13 @@ function App() {
 
   // Persist the whole session so a reload restores the patch, theme and timebase.
   useEffect(() => {
-    const state: StoredState = { slots, sources, theme, timebaseMs, presetId }
+    const state: StoredState = { slots, sources, theme, timebaseMs, presetId, audio: audio.settings }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
     } catch {
       // Storage can be full or blocked; the app keeps working without persistence.
     }
-  }, [presetId, slots, sources, theme, timebaseMs])
+  }, [audio.settings, presetId, slots, sources, theme, timebaseMs])
 
   useEffect(() => {
     const id = window.setInterval(() => setSnapshot(engine.snapshot()), HUD_INTERVAL_MS)
@@ -237,8 +246,16 @@ function App() {
       />
 
       <main className="grid min-h-0 flex-1 gap-3 overflow-hidden p-3 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)]">
-        <div className="min-h-0 overflow-y-auto pr-1">
+        <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
           <SourcesPanel config={sources} values={snapshot.sources} onChange={handleSourcesChange} />
+          <AudioPanel
+            enabled={audio.enabled}
+            supported={audio.supported}
+            settings={audio.settings}
+            value={snapshot.slots[audio.settings.slotId].y}
+            onToggle={audio.toggle}
+            onChange={audio.setSettings}
+          />
         </div>
 
         <div className="flex min-h-0 flex-col gap-3">

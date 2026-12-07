@@ -24,7 +24,7 @@ Node **20.19+** or **22.12+** is required (Vite 8).
 npm install
 npm run dev        # http://localhost:5173
 npm run typecheck  # tsc, strict
-npm test           # vitest, 62 tests
+npm test           # vitest, 77 tests
 npm run lint
 npm run build
 ```
@@ -36,6 +36,13 @@ close it (it captures the pointer, so dragging off it still releases cleanly). T
 **Latch** to turn it into a click-to-toggle. **Velocity** (0…+1, MIDI 127 = +1.000) caps the
 envelope peak, scales the sustain level with it, and is also published as a routable FUN
 input, so `Velocity` can drive a FUN's `a` or `b` directly.
+
+**Audio preview.** Off by default and silent until you switch it on (so no autoplay warning
+ever appears). One oscillator — sine, triangle, saw or square — follows a FUN output of your
+choosing: **level** is the unipolar view of `y`, `(y + 1) / 2`, and **pitch track** turns `y`
+into a detune offset of up to an octave either way. The signal path is
+`oscillator → gain (0 while off) → compressor limiter → output`, so a feedback FUN can never
+clip harshly, and the gain can never exceed the level slider.
 
 ## What it models
 
@@ -78,8 +85,13 @@ src/
 │   ├── presets.ts          # hardware-plausible example patches
 │   ├── engine.ts           # FunEngine: fixed-rate evaluator + ring buffers
 │   └── __tests__/          # 57 tests: catalog, sources, engine, presets, patch files
-├── components/             # HeaderBar, SourcesPanel, FunRack/FunCard, Oscilloscope
+├── audio/                  # the only code that touches Web Audio
+│   ├── mapping.ts          # pure y → gain / detune mappings (unit tested)
+│   ├── preview.ts          # oscillator → gain (0) → compressor → destination
+│   └── __tests__/          # 15 tests: mappings + graph wiring against a fake context
+├── components/             # HeaderBar, SourcesPanel, AudioPanel, FunRack/FunCard, Oscilloscope
 ├── hooks/useEngineLoop.ts  # requestAnimationFrame → engine.advance() → draw
+├── hooks/useAudioPreview.ts # rAF → engine.snapshot() → preview; owns the on/off toggle
 └── styles/themes.css       # studio (default) and retro (LCD) token sets
 ```
 
@@ -110,11 +122,11 @@ A custom domain later only needs the `CNAME` file and that variable removed.
 ## Status / roadmap
 
 - [x] K2000/K2500 equation set, sources, engine, UI, presets, persistence
-- [ ] Audio preview (deliberately deferred; `engine.snapshot()` is the seam — a simple
-      oscillator + gain + limiter subscriber is the intended first step)
+- [x] Audio preview (optional, muted by default: one oscillator follows a FUN output —
+      `src/audio/mapping.ts` for the maths, `src/audio/preview.ts` for the graph)
+- [ ] Per-card sparklines, MIDI input
 - [ ] K2600 / K2661 / K2700 / K20 Series / PC3 / PC4 equation sets (need manuals or the
       free desktop editors' FUN dropdowns)
-- [ ] Per-card sparklines, MIDI input, patch import/export
 
 ## License
 

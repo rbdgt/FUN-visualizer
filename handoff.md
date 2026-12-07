@@ -1,7 +1,11 @@
 # Handoff
 
-**Status:** 2026-12-07, `main` at `d9f10c0`, 19 commits, working tree clean, Pages deploy
+**Status:** 2026-12-07, `main` at `06e80c4`, working tree clean, Pages deploy
 green for `d9f10c0`. Live at https://rbdgt.github.io/FUN-visualizer/
+
+> **Branch note:** the audio preview (below) was built on `feat/audio-preview` and is not
+> on `main` yet. That branch adds `src/audio/`, `src/hooks/useAudioPreview.ts` and
+> `src/components/AudioPanel.tsx`, and takes the suite to 77 tests.
 
 Read [starthere.md](starthere.md) first if you are new to the project; this file is the
 "where we stopped" note.
@@ -16,8 +20,9 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1) |
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
+| Audio preview | Optional, off and silent at startup. One oscillator follows a chosen FUN output: level = `(y+1)/2`, pitch track = `y` as detune; graph is osc → gain(0) → compressor → destination, created inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
 | Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests, `BASE_PATH` derived from repo name |
-| Tests | 62 passing across catalog, sources, engine, presets, patch files, control scale |
+| Tests | 77 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
 
 ## What happened, in commits
 
@@ -60,6 +65,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | MIT licence | Wanted to be forkable and shareable with the Kurzweil community |
 | Default view is A + B + Y1 | The default patch (`a + b`) then reads as its two operands plus its result; hiding B behind a dimmed toggle and lighting Y2 up instead made the first screen harder to read than the maths |
 | Trace visibility stays out of `localStorage` | It is a viewing preference, not part of the patch — reload returns to the default view, so no stale session can restore a confusing selection |
+| The preview is not auto-muted when the tab hides | rAF stops when hidden (so does the engine), which merely holds the last level. Muting on `visibilitychange` would have to resume the context outside a gesture — the one case Safari refuses — so the escape hatch is switching the preview off |
 
 ## Known gaps and open questions
 
@@ -77,7 +83,9 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
    K2000 manual.
 7. **K2600 / K2661 / K2700 / K20xx / PC3 / PC4 / Forte** sets are unknown; the registry tags
    `models` per equation so this stays data-only work.
-8. **Audio preview** deliberately not built. The seam is `engine.snapshot()`.
+8. **Audio preview stays deliberately coarse** — one oscillator, level and pitch only. No
+   audio-rate modulation of the carrier (the FUN outputs are control signals latched every
+   20 ms; resynthesising them at audio rate would be a different feature).
 9. **Single-note model** — one velocity value and one ADSR mirrored across the three envelope
    sources; no per-note-on history.
 10. **Latch state is not persisted** across reloads.
@@ -96,9 +104,9 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 ```bash
 node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vite 8's floor
 npm run typecheck   # clean
-npm test            # 62 passed (6 files)
+npm test            # 77 passed (8 files)
 npm run lint        # clean
-npm run build       # ~272 kB JS, ~15 kB CSS
+npm run build       # ~279 kB JS, ~15 kB CSS
 ```
 
 `npm ci` was required here: the working copy arrived without `node_modules`. `fnm exec
@@ -110,10 +118,11 @@ GitHub Actions, latest run green.
 
 ## Good next steps, in order
 
-1. **Audio preview** (~1 file, ~120 lines): `OscillatorNode` (sine/saw/square) → `GainNode`
-   at 0 → `DynamicsCompressorNode` → destination, driven from `engine.snapshot()` at ~60 Hz,
-   created only on user toggle and muted by default. Keep `src/engine` DOM-free; put it in
-   `src/audio/` and subscribe from `App`.
+1. **Land the audio preview** — done on `feat/audio-preview` (oscillator → gain 0 →
+   compressor → destination, driven from `engine.snapshot()`, built inside the enabling
+   click). Before merging: listen to it on real speakers in both themes, and confirm the
+   autoplay path feels right on Safari. Natural follow-ups, in order: one oscillator per
+   FUN slot with a small mixer, then a level meter — both still read `engine.snapshot()`.
 2. **Retro screenshot + a "Themes" section** in the README — paired screenshots sell the app.
 3. **Additional model sets** when a manual or desktop SoundEditor turns up: add the id, tag
    `models`, extend `docs/fun-research.md`. The compiler enforces definition/implementation
@@ -126,7 +135,7 @@ GitHub Actions, latest run green.
 ```bash
 git pull --ff-only     # or: git fetch && git reset --hard origin/main
 npm ci
-npm test               # expect 62 passing
+npm test               # expect 77 passing
 npm run dev
 ```
 
