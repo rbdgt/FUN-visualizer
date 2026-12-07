@@ -273,17 +273,18 @@ function App() {
           </div>
 
           {/*
-            Scope + FUN rack. The scope takes a viewport-relative height while the page
-            scrolls (narrow), and fills the remaining column height from lg up.
+            Scope + FUN rack. The scope keeps an explicit height at every size (it must never
+            collapse: `flex: 1` with a zero basis gives it nothing on a short screen), and the
+            rack takes whatever height is left, scrolling inside it.
           */}
           <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-1">
             <Oscilloscope
               engine={engine}
               timebaseMs={timebaseMs}
               theme={theme}
-              className="h-[clamp(220px,40vh,420px)] shrink-0 lg:h-auto lg:flex-1"
+              className="h-[clamp(220px,40vh,420px)] shrink-0 lg:h-[clamp(280px,38vh,520px)]"
             />
-            <div className="min-h-0 lg:overflow-y-auto lg:pr-1">
+            <div className="min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
               <FunRack
                 slots={slots}
                 readouts={snapshot.slots}
