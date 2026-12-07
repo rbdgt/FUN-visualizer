@@ -173,7 +173,7 @@ export function Oscilloscope({ engine, timebaseMs, theme, className = '' }: Osci
   const toggle = (key: TraceKey) => setShow((current) => ({ ...current, [key]: !current[key] }))
   return (
     <section
-      className={`flex min-h-0 flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] p-3 ${className}`}
+      className={`flex min-h-0 flex-col gap-2 overflow-hidden rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] p-3 ${className}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-xs font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">

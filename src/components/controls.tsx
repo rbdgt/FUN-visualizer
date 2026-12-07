@@ -30,9 +30,12 @@ export function Panel({
   onToggleCollapsed?: () => void
 }) {
   const hideBody = collapsible && collapsed
+  // A panel is a card, never a squeezed flex item: `shrink-0` stops a scrolling column from
+  // handing its children less height than their content, which lets one panel's body paint over
+  // the next (the envelope leaking past Sources, the audio card riding over it).
   return (
     <section
-      className={`flex min-h-0 flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] p-3 ${className}`}
+      className={`flex min-h-0 shrink-0 flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] p-3 ${className}`}
     >
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
