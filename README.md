@@ -24,7 +24,7 @@ Node **20.19+** or **22.12+** is required (Vite 8).
 npm install
 npm run dev        # http://localhost:5173
 npm run typecheck  # tsc, strict
-npm test           # vitest, 86 tests
+npm test           # vitest, 119 tests
 npm run lint
 npm run build
 ```
@@ -36,6 +36,16 @@ close it (it captures the pointer, so dragging off it still releases cleanly). T
 **Latch** to turn it into a click-to-toggle. **Velocity** (0…+1, MIDI 127 = +1.000) caps the
 envelope peak, scales the sustain level with it, and is also published as a routable FUN
 input, so `Velocity` can drive a FUN's `a` or `b` directly.
+
+**Note input.** Tick **Computer keys** in the *Note input* panel and the home rows play
+notes: `A S D F G H J K` are the white keys, `W E T Y U` the black ones, `Z`/`X` shift the
+octave and Space still freezes. Notes open the gate and drive the velocity source, exactly
+like the Gate button — but they are *transient*: nothing is written into the patch, so
+playing never marks it "Custom" or lands in a saved file. Keystrokes cannot carry velocity,
+so keyboard notes use the **Key velocity** setting (0.79 ≈ MIDI 100); a **MIDI device**
+(Web MIDI, Chrome/Edge/Firefox — not Safari) supplies its own note and velocity. Monophonic
+with last-note priority, and every note is released on blur or when the tab hides, so the
+envelope can never be left stuck at sustain.
 
 **Audio preview.** Off by default and silent until you switch it on (so no autoplay warning
 ever appears). Pick the FUN that drives it, then the **destination** it drives — level
@@ -49,6 +59,8 @@ sounds the reference pitch (a 440 reset chip sits next to the slider). The path 
 compressor limiter → output`, so a feedback FUN can never clip harshly and the gain can never
 exceed the Level slider. It goes silent whenever the tab is hidden — the engine clock is
 `requestAnimationFrame`-driven, so the signal is frozen then and a held value would just drone.
+**Carrier follows note** makes it sound the pitch you actually play (A4 = 440 Hz) and fall back
+to A440 when nothing is held.
 
 ## What it models
 
@@ -94,10 +106,21 @@ src/
 ├── audio/                  # the only code that touches Web Audio
 │   ├── mapping.ts          # pure y → level / detune / cutoff mappings (unit tested)
 │   ├── preview.ts          # oscillator → biquad → gain (0) → compressor → destination
-│   └── __tests__/          # 24 tests: mappings + graph wiring against a fake context
-├── components/             # HeaderBar, SourcesPanel, AudioPanel, FunRack/FunCard, Oscilloscope
+│   └── __tests__/          # 27 tests: mappings + graph wiring against a fake context
+├── input/                  # note input, pure: keys, note stack, patch overlay
+│   ├── notes.ts            # note names, A440 tuning, velocity conversion
+│   ├── keyMap.ts           # event.code → semitone (piano rows), octave shift
+│   ├── noteStack.ts        # monophonic last-note priority
+│   ├── overlay.ts          # held note → effective SourcesConfig (never mutates the patch)
+│   └── __tests__/          # 18 tests
+├── midi/                   # Web MIDI behind an injectable access object
+│   ├── midiMessage.ts      # note on/off parsing; CC, pitch bend, clock ignored
+│   ├── webMidi.ts          # attach / statechange / detach
+│   └── __tests__/          # 12 tests
+├── components/             # HeaderBar, SourcesPanel, NotePanel, AudioPanel, FunRack/FunCard, Oscilloscope
 ├── hooks/useEngineLoop.ts  # requestAnimationFrame → engine.advance() → draw
 ├── hooks/useAudioPreview.ts # rAF → engine.snapshot() → preview; owns the on/off toggle
+├── hooks/useNoteInput.ts   # keyboard + MIDI → note stack → overlay
 └── styles/themes.css       # studio (default) and retro (LCD) token sets
 ```
 
@@ -131,7 +154,7 @@ A custom domain later only needs the `CNAME` file and that variable removed.
 - [x] Audio preview (optional, muted by default: one FUN drives one destination — level,
       pitch or filter cutoff — with a single Drive amount; `src/audio/mapping.ts` for the
       maths, `src/audio/preview.ts` for the graph)
-- [ ] Per-card sparklines, MIDI input
+- [ ] Per-card sparklines
 - [ ] K2600 / K2661 / K2700 / K20 Series / PC3 / PC4 equation sets (need manuals or the
       free desktop editors' FUN dropdowns)
 

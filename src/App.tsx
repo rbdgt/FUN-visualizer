@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { clampSettings } from './audio/mapping'
 import type { AudioPreviewSettings } from './audio/mapping'
 import { AudioPanel } from './components/AudioPanel'
+import { NotePanel } from './components/NotePanel'
 import { HeaderBar } from './components/HeaderBar'
 import type { ThemeId } from './components/HeaderBar'
 import { FunRack } from './components/FunRack'
@@ -20,7 +21,10 @@ import {
 import type { Patch } from './engine/patchFile'
 import { CUSTOM_PRESET_ID, PRESET_MAP, PRESETS } from './engine/presets'
 import { createSourcesConfig } from './engine/sources'
+import { applyNoteInput } from './input/overlay'
+import { noteName, noteToFrequency } from './input/notes'
 import { useAudioPreview } from './hooks/useAudioPreview'
+import { useNoteInput } from './hooks/useNoteInput'
 import type {
   FunEquationId,
   FunSlotConfig,
@@ -87,8 +91,11 @@ function App() {
   const [presetId, setPresetId] = useState(() => boot?.presetId ?? CUSTOM_PRESET_ID)
   const [snapshot, setSnapshot] = useState<EngineSnapshot>(() => engine.snapshot())
   const [patchNotice, setPatchNotice] = useState<string | null>(null)
+  // Note input is transient: it overlays the patch for the engine tick and never edits it.
+  const noteInput = useNoteInput()
+  const noteHz = noteInput.note.active ? noteToFrequency(noteInput.note.note) : null
   // Audio is optional and starts muted; the graph is only built when the user switches it on.
-  const audio = useAudioPreview(engine, boot?.audio)
+  const audio = useAudioPreview(engine, boot?.audio, noteHz)
 
   useEffect(() => {
     if (!patchNotice) return
@@ -101,8 +108,10 @@ function App() {
   }, [engine, frozen])
 
   useEffect(() => {
-    engine.setSourcesConfig(sources)
-  }, [engine, sources])
+    // A held note opens the gate and drives the velocity source; with nothing held the
+    // patch's own values (including a latched gate) reach the engine untouched.
+    engine.setSourcesConfig(applyNoteInput(sources, noteInput.note))
+  }, [engine, noteInput.note, sources])
 
   useEffect(() => {
     for (const slot of slots) {
@@ -248,11 +257,14 @@ function App() {
       <main className="grid min-h-0 flex-1 gap-3 overflow-hidden p-3 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)]">
         <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
           <SourcesPanel config={sources} values={snapshot.sources} onChange={handleSourcesChange} />
+          <NotePanel input={noteInput} />
           <AudioPanel
             enabled={audio.enabled}
             supported={audio.supported}
             settings={audio.settings}
             value={snapshot.slots[audio.settings.slotId].y}
+            noteHz={noteHz}
+            noteLabel={noteInput.note.active ? noteName(noteInput.note.note) : null}
             onToggle={audio.toggle}
             onChange={audio.setSettings}
           />

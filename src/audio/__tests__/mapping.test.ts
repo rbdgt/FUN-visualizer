@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CARRIER_CEIL_HZ,
+  CARRIER_FLOOR_HZ,
   CUTOFF_CEIL_HZ,
   CUTOFF_FLOOR_HZ,
   CUTOFF_MAX,
@@ -18,6 +20,8 @@ import {
   PREVIEW_WAVEFORMS,
   Q_MAX,
   Q_MIN,
+  carrierFor,
+  clampCarrier,
   clampCutoff,
   clampDestination,
   clampDrive,
@@ -33,6 +37,7 @@ import {
   frequencyFor,
   gainFor,
   levelGainFor,
+  resolvedFrequency,
 } from '../mapping'
 
 const settings = DEFAULT_AUDIO_PREVIEW_SETTINGS
@@ -196,6 +201,7 @@ describe('audio preview mapping', () => {
       filterType: 'bandpass',
       filterCutoffHz: CUTOFF_MIN,
       filterQ: Q_MAX,
+      followNote: true,
     })
 
     // Wrong types are treated as missing, not coerced.
@@ -222,6 +228,7 @@ describe('audio preview mapping', () => {
       filterType: 'lowpass',
       filterCutoffHz: settings.filterCutoffHz,
       filterQ: settings.filterQ,
+      followNote: true,
     })
   })
 
@@ -242,6 +249,32 @@ describe('audio preview mapping', () => {
     )
     expect(PREVIEW_FILTERS.map((filter) => filter.id)).toContain(settings.filterType)
     expect(waveforms).toContain(settings.waveform)
+  })
+
+  it('lets a held note override the carrier, and clamps it', () => {
+    const pitch = { ...settings, destination: 'pitch' as const, drive: 1 }
+    // No note: the Carrier slider rules (A440 by default).
+    expect(carrierFor(pitch, null)).toBeCloseTo(DEFAULT_CARRIER_HZ, 6)
+    // A held note wins, before any tracking is applied.
+    expect(carrierFor(pitch, 220)).toBeCloseTo(220, 6)
+    expect(clampCarrier(Number.NaN)).toBeCloseTo(DEFAULT_CARRIER_HZ, 6)
+    expect(clampCarrier(0)).toBe(CARRIER_FLOOR_HZ)
+    expect(clampCarrier(999999)).toBe(CARRIER_CEIL_HZ)
+
+    // The readout applies pitch tracking on top of whichever carrier is in force.
+    expect(resolvedFrequency(pitch, 0, 440)).toBeCloseTo(440, 6)
+    expect(resolvedFrequency(pitch, 1, 440)).toBeCloseTo(880, 6)
+    expect(resolvedFrequency({ ...pitch, destination: 'level' }, 1, 440)).toBeCloseTo(440, 6)
+    expect(resolvedFrequency(pitch, 1, null)).toBeCloseTo(DEFAULT_CARRIER_HZ * 2, 6)
+  })
+
+  it('keeps the note-following preference through a store round trip', () => {
+    expect(settings.followNote).toBe(true)
+    expect(clampSettings({ followNote: false }).followNote).toBe(false)
+    // Wrong types fall back rather than coerce.
+    expect(clampSettings({ followNote: 'yes' }).followNote).toBe(true)
+    // Sessions saved before note input existed keep following.
+    expect(clampSettings({ waveform: 'sawtooth', frequencyHz: 220 }).followNote).toBe(true)
   })
 })
 
