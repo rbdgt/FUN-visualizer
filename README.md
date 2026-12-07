@@ -37,6 +37,10 @@ likewise two to a row. Narrow windows stack into one column and the page scrolls
 keeping a usable height; in that stacked layout each panel gets a chevron in its header (▾/▸) so
 a long page can be collapsed down to what you are using.
 
+**Slider rows take the mouse wheel.** One notch moves 2 % of the track (hold Shift for 10 %),
+in *position* space, so a log slider like LFO rate feels the same as a linear one. The gesture is
+only captured when it actually changes the value — at either end the page still scrolls.
+
 **Gate and velocity.** The gate button is momentary — press and hold to open it, release to
 close it (it captures the pointer, so dragging off it still releases cleanly). Tick
 **Latch** to turn it into a click-to-toggle. **Velocity** (0…+1, MIDI 127 = +1.000) caps the

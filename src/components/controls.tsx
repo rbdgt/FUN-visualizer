@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   clampToRange,
@@ -6,6 +6,7 @@ import {
   positionToValue,
   snapToStep,
   valueToPosition,
+  wheelPosition,
 } from '../lib/controlScale'
 import type { ScaleKind } from '../lib/controlScale'
 
@@ -114,8 +115,37 @@ export function SliderRow({
   // While the field is focused the raw text is kept locally, so typing "-" or "0." does
   // not fight with reformatting. Everything committed is clamped and snapped to `step`.
   const [draft, setDraft] = useState<string | null>(null)
+  const rangeRef = useRef<HTMLInputElement | null>(null)
 
-  const apply = (next: number) => onChange(snapToStep(clampToRange(next, min, max), step, places))
+  const apply = useCallback(
+    (next: number) => onChange(snapToStep(clampToRange(next, min, max), step, places)),
+    [onChange, min, max, step, places],
+  )
+
+  // Wheel over the track nudges the value. React's `onWheel` is attached passively at the root,
+  // where `preventDefault()` is ignored, so this is a native listener - and it is only
+  // swallowed when it actually moves something, so the page still scrolls at the ends.
+  //
+  // The listener is attached once and reads the current props through `wheelRef`; wiring it to
+  // `apply` directly would re-subscribe on every render, and this app re-renders at the 15 Hz
+  // readout rate.
+  const wheelRef = useRef({ apply, min, max, scale })
+  useEffect(() => {
+    wheelRef.current = { apply, min, max, scale }
+  })
+  useEffect(() => {
+    const node = rangeRef.current
+    if (!node) return
+    const onWheel = (event: WheelEvent) => {
+      const next = wheelPosition(Number(node.value), event.deltaY, event.shiftKey)
+      if (next === null) return
+      event.preventDefault()
+      const { apply, min, max, scale } = wheelRef.current
+      apply(positionToValue(next, min, max, scale))
+    }
+    node.addEventListener('wheel', onWheel, { passive: false })
+    return () => node.removeEventListener('wheel', onWheel)
+  }, [])
 
   const commit = (raw: string) => {
     const parsed = Number.parseFloat(raw.replace(',', '.'))
@@ -181,6 +211,7 @@ export function SliderRow({
       </div>
       <div className="flex items-center gap-1">
         <input
+          ref={rangeRef}
           type="range"
           min={0}
           max={100}

@@ -70,3 +70,22 @@ export function snapToStep(value: number, step: number, decimals?: number): numb
   const places = Math.min(6, Math.max(0, decimals ?? decimalsForStep(step)))
   return Number(snapped.toFixed(places))
 }
+
+/** Slider-position travel for one wheel notch, out of 100 - Shift takes a bigger bite. */
+export const WHEEL_POSITION_STEP = 2
+export const WHEEL_POSITION_STEP_FAST = 10
+
+/**
+ * Next slider position for a wheel event.
+ *
+ * Working in position space rather than value space means a log range (0.05..20 Hz) moves by
+ * the same visual amount as a linear one. Returns `null` when the gesture would not move
+ * anything - no delta, or already at an end - so the caller can leave the event alone and let
+ * the page scroll, instead of swallowing it for nothing.
+ */
+export function wheelPosition(position: number, deltaY: number, shift = false): number | null {
+  if (!Number.isFinite(deltaY) || deltaY === 0) return null
+  const step = shift ? WHEEL_POSITION_STEP_FAST : WHEEL_POSITION_STEP
+  const next = clampToRange(position + (deltaY < 0 ? step : -step), 0, 100)
+  return Math.abs(next - position) < 1e-6 ? null : next
+}

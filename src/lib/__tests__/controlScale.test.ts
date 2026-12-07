@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  WHEEL_POSITION_STEP,
+  WHEEL_POSITION_STEP_FAST,
   clampToRange,
   decimalsForStep,
   positionToValue,
   snapToStep,
   valueToPosition,
+  wheelPosition,
 } from '../controlScale'
 
 describe('control scale', () => {
@@ -50,5 +53,26 @@ describe('control scale', () => {
     // Snapped to 1.235 first, then display-rounded to the requested 2 decimals.
     expect(snapToStep(1.23456, 0.001, 2)).toBe(1.24)
     expect(snapToStep(1.23456, 0.001)).toBe(1.235)
+  })
+
+  it('nudges a slider one notch per wheel event', () => {
+    // Wheel up is deltaY < 0, which moves the value up the track.
+    expect(wheelPosition(50, -1)).toBeCloseTo(50 + WHEEL_POSITION_STEP, 6)
+    expect(wheelPosition(50, 1)).toBeCloseTo(50 - WHEEL_POSITION_STEP, 6)
+    // Shift takes a bigger bite.
+    expect(wheelPosition(50, -1, true)).toBeCloseTo(50 + WHEEL_POSITION_STEP_FAST, 6)
+    expect(wheelPosition(50, 1, true)).toBeCloseTo(50 - WHEEL_POSITION_STEP_FAST, 6)
+  })
+
+  it('refuses to move past an end, so the page can still scroll there', () => {
+    expect(wheelPosition(100, -1)).toBeNull()
+    expect(wheelPosition(0, 1)).toBeNull()
+    // Still moves (clamped) when there is room left, so the gesture is consumed.
+    expect(wheelPosition(99, -1, true)).toBeCloseTo(100, 6)
+  })
+
+  it('ignores an empty gesture', () => {
+    expect(wheelPosition(50, 0)).toBeNull()
+    expect(wheelPosition(50, Number.NaN)).toBeNull()
   })
 })
