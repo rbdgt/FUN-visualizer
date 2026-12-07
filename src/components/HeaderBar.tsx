@@ -85,13 +85,37 @@ export function HeaderBar({
   }
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] px-4 py-3">
-      <div className="mr-auto">
-        <h1 className="text-sm font-semibold tracking-wide text-[color:var(--text-primary)]">
-          Kurzweil V.A.S.T. FUN Visualizer
-        </h1>
-        <p className="text-[11px] text-[color:var(--text-muted)]">
-          {FUN_EQUATIONS.length} K2000/K2500 equations · 1 ms tick · 20 ms FUN latch
-        </p>
+      <div className="mr-auto flex items-center gap-3">
+        <div className="min-w-0">
+          <h1 className="text-sm font-semibold tracking-wide text-[color:var(--text-primary)]">
+            Kurzweil V.A.S.T. FUN Visualizer
+          </h1>
+          <p className="text-[11px] text-[color:var(--text-muted)]">
+            {FUN_EQUATIONS.length} K2000/K2500 equations · 1 ms tick · 20 ms FUN latch
+          </p>
+        </div>
+        {/*
+          PANIC: the audio kill switch, next to the title so it can never be missed. Loud
+          while the preview is sounding, inert when it is not.
+        */}
+        <button
+          type="button"
+          onClick={onPanic}
+          disabled={!audioSupported || !audioOn}
+          aria-label="Cut the audio output"
+          title={
+            audioOn
+              ? 'Cut the audio output immediately (every setting is kept)'
+              : 'Audio is already off'
+          }
+          className={`rounded-[var(--radius-ui)] border px-3 py-1 text-xs font-bold uppercase tracking-widest transition-colors ${
+            audioOn
+              ? 'border-[color:var(--danger)] bg-[color:var(--danger)] text-[color:var(--danger-contrast)] hover:opacity-90'
+              : 'border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] text-[color:var(--text-muted)] opacity-60'
+          }`}
+        >
+          Panic
+        </button>
       </div>
 
       <label className="flex items-center gap-2">
@@ -132,28 +156,6 @@ export function HeaderBar({
         <Chip active={!frozen} onClick={onToggleFrozen} title="Space bar toggles freeze">
           {frozen ? 'Frozen' : 'Running'}
         </Chip>
-        {/*
-          The panic button: loud while the preview is making sound, inert when it is not.
-          It has to be reachable without scrolling or hunting for a checkbox.
-        */}
-        <button
-          type="button"
-          onClick={onPanic}
-          disabled={!audioSupported || !audioOn}
-          aria-label="Cut the audio output"
-          title={
-            audioOn
-              ? 'Cut the audio output immediately (every setting is kept)'
-              : 'Audio is already off'
-          }
-          className={`rounded-[var(--radius-ui)] border px-2.5 py-1 text-xs font-semibold uppercase tracking-wide transition-colors ${
-            audioOn
-              ? 'border-[color:var(--danger)] bg-[color:var(--danger)] text-[color:var(--danger-contrast)] hover:opacity-90'
-              : 'border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] text-[color:var(--text-muted)] opacity-60'
-          }`}
-        >
-          Cut audio
-        </button>
         <Chip active={false} onClick={onReset} title="Clear states and traces">
           Reset
         </Chip>

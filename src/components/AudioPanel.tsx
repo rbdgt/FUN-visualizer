@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   CUTOFF_MAX,
   CUTOFF_MIN,
@@ -28,6 +29,7 @@ import type {
 } from '../audio/mapping'
 import { formatBipolar } from '../engine/math'
 import type { FunSlotId } from '../engine/types'
+import { useIsNarrow } from '../hooks/useIsNarrow'
 import { Panel, Select, SliderRow, Toggle } from './controls'
 
 interface AudioPanelProps {
@@ -71,6 +73,9 @@ export function AudioPanel({
   onChange,
 }: AudioPanelProps) {
   const patch = (partial: Partial<AudioPreviewSettings>) => onChange({ ...settings, ...partial })
+  // Collapsible only in the stacked layout, where the page scrolls (see useIsNarrow).
+  const narrow = useIsNarrow()
+  const [collapsed, setCollapsed] = useState(false)
   const override = settings.followNote ? noteHz : null
   const gain = gainFor(settings, value)
   const carrier = carrierFor(settings, override)
@@ -98,6 +103,9 @@ export function AudioPanel({
     <Panel
       title="Audio preview"
       subtitle="One FUN into one destination · off at startup, silent when hidden"
+      collapsible={narrow}
+      collapsed={collapsed}
+      onToggleCollapsed={() => setCollapsed((current) => !current)}
     >
       <div className="flex flex-col gap-3">
         {supported ? (

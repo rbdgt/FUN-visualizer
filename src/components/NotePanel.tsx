@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   KEY_BASE_NOTE,
   OCTAVE_MAX,
@@ -5,6 +6,7 @@ import {
   keyRange,
 } from '../input/keyMap'
 import type { NoteInputController } from '../hooks/useNoteInput'
+import { useIsNarrow } from '../hooks/useIsNarrow'
 import { noteName, unitToVelocity } from '../input/notes'
 import { Panel, SliderRow, Toggle } from './controls'
 
@@ -44,9 +46,18 @@ function blurAfterToggle(): void {
 export function NotePanel({ input }: { input: NoteInputController }) {
   const { note } = input
   const range = keyRange(input.octave)
+  // Collapsible only in the stacked layout, where the page scrolls (see useIsNarrow).
+  const narrow = useIsNarrow()
+  const [collapsed, setCollapsed] = useState(false)
 
   return (
-    <Panel title="Note input" subtitle="Computer keys or a MIDI device trigger the envelope">
+    <Panel
+      title="Note input"
+      subtitle="Computer keys or a MIDI device trigger the envelope"
+      collapsible={narrow}
+      collapsed={collapsed}
+      onToggleCollapsed={() => setCollapsed((current) => !current)}
+    >
       <div className="flex flex-col gap-3">
         <Toggle
           checked={input.keysEnabled}

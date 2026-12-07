@@ -46,6 +46,7 @@ All five are green as of commit `16ac37d`. If any are red, fix that before addin
 | `src/hooks/useEngineLoop.ts` | rAF → `engine.advance()` → draw |
 | `src/hooks/useAudioPreview.ts` | rAF → `engine.snapshot()` → preview; owns the muted-by-default toggle |
 | `src/hooks/useNoteInput.ts` | Keyboard + MIDI → note stack; releases everything on blur/hide |
+| `src/hooks/useIsNarrow.ts` | `matchMedia` at Tailwind's `lg` breakpoint: panels only collapse in the stacked layout |
 | `src/styles/themes.css` | `studio` (dark) and `retro` (light LCD) tokens |
 | `docs/fun-research.md` | Provenance: what was transcribed, and every open question |
 | `.github/workflows/deploy.yml` | Build, gate on tests, publish to Pages |

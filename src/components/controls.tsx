@@ -15,19 +15,27 @@ export function Panel({
   action,
   children,
   className = '',
+  /** Offer a collapse toggle — used by the single-column layout, where the page scrolls. */
+  collapsible = false,
+  collapsed = false,
+  onToggleCollapsed,
 }: {
   title: string
   subtitle?: string
   action?: ReactNode
   children: ReactNode
   className?: string
+  collapsible?: boolean
+  collapsed?: boolean
+  onToggleCollapsed?: () => void
 }) {
+  const hideBody = collapsible && collapsed
   return (
     <section
       className={`flex min-h-0 flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-panel)] p-3 ${className}`}
     >
-      <header className="flex items-center justify-between gap-2">
-        <div>
+      <header className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">
             {title}
           </h2>
@@ -35,9 +43,22 @@ export function Panel({
             <p className="text-[10px] text-[color:var(--text-muted)] opacity-80">{subtitle}</p>
           ) : null}
         </div>
-        {action}
+        <div className="flex shrink-0 items-center gap-2">
+          {action}
+          {collapsible ? (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-expanded={!collapsed}
+              title={collapsed ? `Expand ${title}` : `Collapse ${title}`}
+              className="rounded-[calc(var(--radius-ui)/2)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] px-1.5 py-0.5 text-[10px] text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)]"
+            >
+              {collapsed ? '▸' : '▾'}
+            </button>
+          ) : null}
+        </div>
       </header>
-      {children}
+      {hideBody ? null : children}
     </section>
   )
 }
@@ -107,12 +128,12 @@ export function SliderRow({
   }
 
   return (
-    <div className="flex flex-col gap-1" title={title}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-wider text-[color:var(--text-muted)]">
+    <div className="flex min-w-0 flex-col gap-1" title={title}>
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <span className="min-w-0 truncate text-[11px] uppercase tracking-wider text-[color:var(--text-muted)]">
           {label}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="flex shrink-0 items-center gap-1">
           <input
             type="text"
             inputMode="decimal"
@@ -140,10 +161,12 @@ export function SliderRow({
                 nudge(-1, event.shiftKey ? 10 : 1)
               }
             }}
-            className="tabular w-[5.5rem] rounded-[calc(var(--radius-ui)/1.5)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] px-1.5 py-0.5 text-right text-xs text-[color:var(--text-primary)] outline-none focus:border-[color:var(--accent-primary)]"
+            className="tabular w-full min-w-0 max-w-[5.5rem] rounded-[calc(var(--radius-ui)/1.5)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] px-1.5 py-0.5 text-right text-xs text-[color:var(--text-primary)] outline-none focus:border-[color:var(--accent-primary)]"
           />
           {unit ? (
-            <span className="w-7 text-[10px] text-[color:var(--text-muted)]">{unit}</span>
+            <span className="shrink-0 whitespace-nowrap text-[10px] text-[color:var(--text-muted)]">
+              {unit}
+            </span>
           ) : null}
         </span>
       </div>
@@ -163,7 +186,7 @@ export function SliderRow({
             key={reset}
             type="button"
             onClick={() => apply(reset)}
-            className="rounded-[calc(var(--radius-ui)/2)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] px-1.5 py-0.5 text-[10px] text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)]"
+            className="shrink-0 rounded-[calc(var(--radius-ui)/2)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] px-1.5 py-0.5 text-[10px] text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)]"
             title={`Set ${label} to ${reset}`}
           >
             {resetLabel(reset)}

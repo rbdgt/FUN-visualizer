@@ -18,7 +18,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Equation registry | **49** equations transcribed from K2500 Performance Guide ch.16, each with label, description, category, `source` page, `verified`, `precision`, and per-model availability |
 | Signal sources | LFO 1/2 (6 shapes incl. deterministic sample & hold), tempo-locked GPhas1, one ADSR mirrored onto ENV2/ENV3/AMPENV, velocity, 5 controllers, `off`/`on` |
 | Engine | 1 ms tick, 20 ms FUN latch, FUN1→FUN4 sequencing with hardware-equivalent forward-reference delay, `Float32Array` ring buffers, snapshot, freeze, per-slot state reset on equation change |
-| UI | Header (patch, timebase, freeze, **Cut audio**, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), Note input panel (keys, octave, key velocity, MIDI device), Audio preview panel, 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1). Three panes from 1280 px: Sources ‖ Note + Audio ‖ scope + rack |
+| UI | Header (patch, timebase, freeze, **PANIC**, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), Note input panel (keys, octave, key velocity, MIDI device), Audio preview panel, 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1). Three panes from 1280 px: Sources ‖ Note + Audio ‖ scope + rack; in the stacked layout each panel collapses via a header chevron |
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
 | Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. `Carrier follows note` sounds the played pitch (A4 = 440), written with a 2 ms ramp so it arrives with the attack, and **latches**: a released note keeps its pitch through the release until the Carrier slider is touched. Settings persist; the on/off flag does not |
@@ -82,7 +82,8 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Only *text* fields keep keystrokes | The first guard skipped any form control, so clicking the "Computer keys" checkbox (or a slider, or a trace toggle) silently killed the keyboard — the bug that sent this branch back. `isTextEntryTarget()` allows checkboxes, ranges and buttons to hold focus, and the toggles blur themselves so Space keeps freezing |
 | The played pitch latches | Returning the carrier to A440 on note-off shifted the pitch *during the release tail*, which is audibly wrong. The last note played now owns the carrier through the release and beyond; moving the Carrier slider (or switching follow off) hands control back. A440 is only the at-rest default |
 | Three panes from 1280 px, one scrolling page below | Sources, Note + Audio and the scope all need to be visible while auditioning, and a single ~1450 px column meant scrolling for the audio controls. Below `xl` the shape stacks and `main` scrolls as a page — the old fixed-height `overflow-hidden` grid gave its auto rows more height than the viewport and clipped the scope row off the bottom, which cut the canvas across the FUN cards |
-| Panic cuts the audio, it does not reset it | A bench that can suddenly be loud needs a kill switch in the header, not a checkbox below the fold. `Cut audio` ramps the master to 0, switches the preview off, drops held notes and forgets the latched pitch; destination, drive, level and carrier survive. No keyboard shortcut, because `Esc` already cancels a numeric edit and silently cutting sound while typing would be worse than none |
+| Panic cuts the audio, it does not reset it | A bench that can suddenly be loud needs a kill switch next to the title, not a checkbox below the fold. `PANIC` ramps the master to 0, switches the preview off, drops held notes and forgets the latched pitch; destination, drive, level and carrier survive. No keyboard shortcut, because `Esc` already cancels a numeric edit and silently cutting sound while typing would be worse than none |
+| Layout responds to its own width, not the viewport | `SliderRow` had a hard 88 px field plus a 28 px unit, which overflowed 144 px grid cells once the panes narrowed — the stray `s`/BPM and the horizontal scrollbar. The row is now flexible (`min-w-0`, `max-w`, `shrink-0` unit), the pane scrollers clip horizontally, and the Sources two-column groups use container queries (`@container` + `@sm:`), so they collapse to one column exactly when the *pane* is narrow. Panels collapse only in the stacked layout (`useIsNarrow`), where the page scrolls and hiding bodies is useful |
 
 ## Known gaps and open questions
 
@@ -126,7 +127,7 @@ node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vit
 npm run typecheck   # clean
 npm test            # 125 passed (15 files)
 npm run lint        # clean
-npm run build       # ~294 kB JS, ~16 kB CSS raw / ~90 kB gzipped (CI budget 100 kB)
+npm run build       # ~295 kB JS, ~16 kB CSS raw / ~91 kB gzipped (CI budget 100 kB)
 ```
 
 `npm ci` was required here: the working copy arrived without `node_modules`. `fnm exec

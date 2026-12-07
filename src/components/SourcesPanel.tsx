@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { formatBipolar } from '../engine/math'
 import type { LfoConfig, LfoWaveform, SourceValues, SourcesConfig } from '../engine/types'
+import { useIsNarrow } from '../hooks/useIsNarrow'
 import { Panel, Select, SliderRow, Toggle } from './controls'
 
 const WAVEFORMS: { id: LfoWaveform; label: string }[] = [
@@ -26,6 +27,9 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
   // Momentary vs latched gate. Latch is a UI preference, so it lives here rather than in
   // the persisted engine configuration.
   const [latch, setLatch] = useState(false)
+  // Panels only offer a collapse toggle in the stacked layout, where the page scrolls.
+  const narrow = useIsNarrow()
+  const [collapsed, setCollapsed] = useState(false)
 
   const patchLfo = (key: 'lfo1' | 'lfo2', patch: Partial<LfoConfig>) =>
     onChange({ ...config, [key]: { ...config[key], ...patch } })
@@ -113,8 +117,15 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
   }
 
   return (
-    <Panel title="Sources" subtitle="Manual inputs, controllers, LFOs and envelope">
-      <div className="flex flex-col gap-3">
+    <Panel
+      title="Sources"
+      subtitle="Manual inputs, controllers, LFOs and envelope"
+      collapsible={narrow}
+      collapsed={collapsed}
+      onToggleCollapsed={() => setCollapsed((current) => !current)}
+    >
+      {/* `@container`: the two-column groups below respond to this pane's width, not the viewport. */}
+      <div className="@container flex flex-col gap-3">
         <div className="grid gap-2">
           <SliderRow
             label="Input A"
@@ -135,7 +146,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
             resets={[-1, 0, 1]}
           />
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-2 @sm:grid-cols-2">
           <SliderRow
             label="PWheel"
             value={config.controllers.pwheel}
@@ -216,7 +227,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               {formatBipolar(values.env2)}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2 @sm:grid-cols-2">
             <SliderRow
               label="Attack"
               value={config.env.attackSec}
