@@ -52,6 +52,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `3d508db` | *On `feat/audio-preview`.* Optional audio preview: pure mappings + Web Audio graph in `src/audio/`, `useAudioPreview` hook, `AudioPanel`, muted-by-default toggle; suite 62 → 77 |
 | `0c4f834` | *On `feat/audio-preview`.* Preview reshaped to an audition bench: one Destination dropdown (level / pitch / filter cutoff) + one Drive amount, plus a biquad filter destination; suite 77 → 82 |
 | `aba2e08` | *On `feat/audio-preview`.* Preview goes silent while the tab is hidden (`pause()`/`resume()` on `visibilitychange` + `pagehide`/`pageshow`, context never suspended); suite 82 → 85 |
+| `5347f12` | *On `feat/audio-preview`.* Carrier defaults to concert A (`DEFAULT_CARRIER_HZ = 440`) with a 440 reset chip, so the pitch destination detunes around a real reference; suite 85 → 86 |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
