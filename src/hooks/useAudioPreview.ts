@@ -13,6 +13,11 @@ export interface AudioPreviewController {
   /** Must be called from a user gesture: it creates the AudioContext on first use. */
   toggle: () => void
   setSettings: (settings: AudioPreviewSettings) => void
+  /**
+   * Emergency stop: mute the output now and switch the preview off, keeping every setting.
+   * Idempotent, so a panicky double-click is harmless.
+   */
+  panic: () => void
 }
 
 /**
@@ -45,6 +50,16 @@ export function useAudioPreview(
     settingsRef.current = clamped
     setSettingsState(clamped)
     previewRef.current?.setSettings(clamped)
+  }, [])
+
+  const panic = useCallback(() => {
+    // Mute first (stop() ramps to silence and parks the context). Settings are untouched:
+    // this is a kill switch, not a reset.
+    previewRef.current?.stop()
+    if (enabledRef.current) {
+      enabledRef.current = false
+      setEnabled(false)
+    }
   }, [])
 
   const toggle = useCallback(() => {
@@ -120,5 +135,5 @@ export function useAudioPreview(
     }
   }, [])
 
-  return { enabled, supported, settings, toggle, setSettings }
+  return { enabled, supported, settings, toggle, setSettings, panic }
 }

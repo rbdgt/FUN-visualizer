@@ -9,6 +9,9 @@
   --text-muted: #94a3b8;
   --accent-primary: #38bdf8;
   --accent-contrast: #0b0f17;
+  /* Panic / destructive action ("cut the audio"). */
+  --danger: #ef4444;
+  --danger-contrast: #0b0f17;
   --trace-a: #22d3ee;   /* Cyan */
   --trace-b: #fbbf24;   /* Amber */
   --trace-y: #f472b6;   /* Magenta/Pink */
@@ -38,6 +41,8 @@
   --text-muted: #4a6b8a;
   --accent-primary: #1d4ed8;
   --accent-contrast: #ffffff;
+  --danger: #b91c1c;
+  --danger-contrast: #ffffff;
   --trace-a: #0e7490;
   --trace-b: #b45309;
   --trace-y: #be185d;

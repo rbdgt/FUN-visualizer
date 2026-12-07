@@ -49,6 +49,8 @@ sounds the reference pitch (a 440 reset chip sits next to the slider). The path 
 compressor limiter → output`, so a feedback FUN can never clip harshly and the gain can never
 exceed the Level slider. It goes silent whenever the tab is hidden — the engine clock is
 `requestAnimationFrame`-driven, so the signal is frozen then and a held value would just drone.
+A **PANIC** button sits next to the title: one click mutes immediately and switches the preview
+off, keeping every setting — a kill switch for when a patch gets loud, not a reset.
 
 ## What it models
 

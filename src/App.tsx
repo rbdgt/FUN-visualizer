@@ -168,6 +168,11 @@ function App() {
     setSources(next)
   }, [])
 
+  /** Emergency stop: cut the audio output, keeping every setting. */
+  const handlePanic = useCallback(() => {
+    audio.panic()
+  }, [audio])
+
   const handlePresetChange = useCallback(
     (id: string) => {
       const preset = PRESET_MAP.get(id)
@@ -243,6 +248,9 @@ function App() {
         onSavePatch={handleSavePatch}
         onLoadPatch={handleLoadPatch}
         patchNotice={patchNotice}
+        audioOn={audio.enabled}
+        audioSupported={audio.supported}
+        onPanic={handlePanic}
       />
 
       <main className="grid min-h-0 flex-1 gap-3 overflow-hidden p-3 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)]">

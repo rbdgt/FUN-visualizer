@@ -21,12 +21,12 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Equation registry | **49** equations transcribed from K2500 Performance Guide ch.16, each with label, description, category, `source` page, `verified`, `precision`, and per-model availability |
 | Signal sources | LFO 1/2 (6 shapes incl. deterministic sample & hold), tempo-locked GPhas1, one ADSR mirrored onto ENV2/ENV3/AMPENV, velocity, 5 controllers, `off`/`on` |
 | Engine | 1 ms tick, 20 ms FUN latch, FUN1→FUN4 sequencing with hardware-equivalent forward-reference delay, `Float32Array` ring buffers, snapshot, freeze, per-slot state reset on equation change |
-| UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1) |
+| UI | Header (patch, timebase, freeze, **PANIC**, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1) |
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
 | Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
 | Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests + a gzipped bundle budget (100 kB), `BASE_PATH` derived from repo name. Pull requests run the same gate and stop before the deploy job |
-| Tests | 86 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
+| Tests | 87 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
 
 ## What happened, in commits
 
@@ -80,6 +80,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | The preview silences itself while the tab is hidden | Control rate is `requestAnimationFrame`-driven, so a hidden tab either freezes the maths or — when the browser throttles rAF to ~1 fps — makes the `MAX_TICKS_PER_FRAME` cap (100 ticks) sound like 10 % slow motion; a held control value droning on is worse than silence. `pause()` ramps the gain to 0 and deliberately leaves the context running, so coming back needs no `resume()` outside a gesture (the one thing Safari refuses) |
 
 | `main` is only moved on explicit instruction | Merging publishes to Pages immediately, so it is a release step rather than housekeeping. Note input landed on `main` on 2026-12-07 without that instruction and was withdrawn the same day by revert; the branch keeps the work until it is asked for |
+| PANIC cuts the audio, it does not reset it | An audition bench that can suddenly be loud needs a kill switch next to the title, not a checkbox below the fold. `PANIC` ramps the master to 0 and switches the preview off; destination, drive, level, carrier and filter survive. No keyboard shortcut, because `Esc` already cancels a numeric edit |
 
 ## Known gaps and open questions
 
@@ -118,7 +119,7 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 ```bash
 node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vite 8's floor
 npm run typecheck   # clean
-npm test            # 86 passed (8 files)
+npm test            # 87 passed (8 files)
 npm run lint        # clean
 npm run build       # ~283 kB JS, ~15 kB CSS raw / ~88 kB gzipped (CI budget 100 kB)
 ```
@@ -148,7 +149,7 @@ GitHub Actions, latest run green.
 ```bash
 git pull --ff-only     # or: git fetch && git reset --hard origin/main
 npm ci
-npm test               # expect 86 passing
+npm test               # expect 87 passing
 npm run dev
 ```
 
