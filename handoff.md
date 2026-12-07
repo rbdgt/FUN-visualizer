@@ -1,11 +1,19 @@
 # Handoff
 
-**Status:** 2026-12-07, working tree clean. `main` carries the audio preview and the CI
-budget, nothing else; Pages deploys from it. https://rbdgt.github.io/FUN-visualizer/
+**Status:** 2026-12-07, working tree clean, `main` at `e8f1ce6` plus this note. Live at
+https://rbdgt.github.io/FUN-visualizer/ — 90 tests, 88.3 kB gzipped against a 100 kB budget,
+last deploy green.
 
-> **Parked work:** note input lives on `feat/note-input` (`58ef6dd`, pushed) and is
-> deliberately **not** on `main`. It is not working as intended yet, and nothing merges to
-> `main` until it is asked for.
+On `main`: the 49-equation engine and scope, the audio preview (one destination + one Drive
+amount, biquad filter, hidden-tab muting, A440 carrier), the **PANIC** kill switch, and the
+responsive layout — one wide control column, collapsible panels, container-query pairing, wheel
+nudging on every slider.
+
+> **Parked work:** keyboard/MIDI note input is finished but **not** on `main`. The code is on
+> `feat/note-input` (`5329532`); the porting guide — file map, integration points, the pitfalls
+> that cost a revert — is on `docs/note-input-guide`:
+> https://github.com/rbdgt/FUN-visualizer/blob/docs/note-input-guide/docs/note-input.md
+> Nothing merges to `main` until it is asked for.
 
 The preview is an audition bench, not a V.A.S.T. reconstruction: one FUN drives one
 destination (level, pitch or filter cutoff) through one Drive amount. It is off at startup,
@@ -21,7 +29,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Equation registry | **49** equations transcribed from K2500 Performance Guide ch.16, each with label, description, category, `source` page, `verified`, `precision`, and per-model availability |
 | Signal sources | LFO 1/2 (6 shapes incl. deterministic sample & hold), tempo-locked GPhas1, one ADSR mirrored onto ENV2/ENV3/AMPENV, velocity, 5 controllers, `off`/`on` |
 | Engine | 1 ms tick, 20 ms FUN latch, FUN1→FUN4 sequencing with hardware-equivalent forward-reference delay, `Float32Array` ring buffers, snapshot, freeze, per-slot state reset on equation change |
-| UI | Header (patch, timebase, freeze, **PANIC**, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), Audio preview panel, 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1). From 1280 px: one wide control column (Sources, then Audio) beside the scope and rack, with paired controls inside; in the stacked layout each panel collapses via a header chevron |
+| UI | Header (patch, timebase, freeze, **PANIC**, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), Audio preview panel, 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1). From 1280 px: one wide control column (Sources, then Audio) beside the scope and rack, with paired controls inside; in the stacked layout each panel collapses via a header chevron. Slider rows take the mouse wheel (2 % of the track per notch, 10 % with Shift) and have a knob-height hover band |
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
 | Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
@@ -114,6 +122,16 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 9. **Single-note model** — one velocity value and one ADSR mirrored across the three envelope
    sources; no per-note-on history.
 10. **Latch state is not persisted** across reloads.
+11. **Note input is parked**, finished but not on `main`: `feat/note-input` (`5329532`), with the
+    porting guide on the `docs/note-input-guide` branch. It must be *ported*, not merged — see
+    that guide.
+12. **The Tempo slider only drives GPhas1** (`gphasPhase` advances at `bpm/60` per second), so it
+    does nothing observable unless some slot uses `gphas1` as an input. Renaming it "GPhas tempo",
+    or dimming it when unused, would say so in the UI; the tooltip already does.
+13. **Wheel direction is unconfirmed** — wheel up raises the value (matching the track's
+    left-to-right direction). One-line flip in `wheelPosition` if it feels backwards.
+14. **`SliderRow` still accepts `ariaLabel`** but nothing passes it since the envelope went back to
+    full words; either use it again or delete it.
 
 ## Local-only artefacts (do not leak these)
 
@@ -131,7 +149,7 @@ node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vit
 npm run typecheck   # clean
 npm test            # 90 passed (8 files)
 npm run lint        # clean
-npm run build       # ~283 kB JS, ~15 kB CSS raw / ~88 kB gzipped (CI budget 100 kB)
+npm run build       # ~286 kB JS, ~16 kB CSS raw / ~88.3 kB gzipped (CI budget 100 kB)
 ```
 
 `npm ci` was required here: the working copy arrived without `node_modules`. `fnm exec
@@ -143,16 +161,19 @@ GitHub Actions, latest run green.
 
 ## Good next steps, in order
 
-1. **Audio preview follow-ups** — shipped and live: one destination + one Drive amount,
-   biquad filter, hidden-tab muting, A440 carrier. Next, in order: one oscillator per FUN
-   slot with a small mixer, then a level meter — both still read `engine.snapshot()`. A
-   listen on Safari (autoplay + `resume()` behaviour) is still worth doing.
-2. **Retro screenshot + a "Themes" section** in the README — paired screenshots sell the app.
-3. **Additional model sets** when a manual or desktop SoundEditor turns up: add the id, tag
-   `models`, extend `docs/fun-research.md`. The compiler enforces definition/implementation
-   symmetry, so this is data-only work.
-4. **Close the four curve questions** (items 1–4 above) — needs hardware time or a cleaner scan.
-5. Smaller: per-card sparklines, MIDI input, a bundled patch library (presets already export).
+1. **Land the parked note input.** Port it, don't merge: [the guide](https://github.com/rbdgt/FUN-visualizer/blob/docs/note-input-guide/docs/note-input.md)
+   has the file map, the three integration points and the pitfalls (broad key guard, pitch
+   snapping back on release, effect latency on the attack). Remember `PANIC` then also has to
+   release held notes.
+2. **Two small UI truths.** The **Tempo** slider only drives GPhas1 — rename it or dim it when no
+   slot uses `gphas1` (item 12). Confirm or flip the wheel direction (item 13), and either use or
+   delete `SliderRow`'s `ariaLabel` (item 14).
+3. **Audio follow-ups** — one oscillator per FUN slot with a small mixer, then a level meter; both
+   still read `engine.snapshot()`. A listen on Safari (autoplay + `resume()`) is still worth doing.
+4. **Retro screenshot + a "Themes" section** in the README — paired screenshots sell the app.
+5. **Then the backlog**: additional model sets (data-only, the compiler enforces symmetry), the
+   four curve questions in `docs/fun-research.md` (needs hardware time), per-card sparklines, a
+   bundled patch library (presets already export).
 
 ## How to resume
 
