@@ -1,13 +1,12 @@
 # Handoff
 
-**Status:** 2026-12-07, `main` at `06e80c4`, working tree clean, Pages deploy
-green for `d9f10c0`. Live at https://rbdgt.github.io/FUN-visualizer/
+**Status:** 2026-12-07, 30 commits, working tree clean. Pages deploy **#13 is green for
+`16ac37d`** — the audio preview is live (later commits are documentation).
+https://rbdgt.github.io/FUN-visualizer/
 
-> **Branch note:** the audio preview (below) was built on `feat/audio-preview` and is not
-> on `main` yet. That branch adds `src/audio/`, `src/hooks/useAudioPreview.ts` and
-> `src/components/AudioPanel.tsx`, and takes the suite to 86 tests. The preview is an
-> audition bench: one FUN drives one destination (level, pitch or filter cutoff) through one
-> Drive amount, deliberately not a multi-route V.A.S.T. reconstruction.
+The preview is an audition bench, not a V.A.S.T. reconstruction: one FUN drives one
+destination (level, pitch or filter cutoff) through one Drive amount. It is off at startup,
+silent while the tab is hidden, and its carrier defaults to concert A.
 
 Read [starthere.md](starthere.md) first if you are new to the project; this file is the
 "where we stopped" note.
@@ -23,7 +22,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
 | Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
-| Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests, `BASE_PATH` derived from repo name |
+| Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests + a gzipped bundle budget (100 kB), `BASE_PATH` derived from repo name. Pull requests run the same gate and stop before the deploy job |
 | Tests | 86 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
 
 ## What happened, in commits
@@ -49,10 +48,11 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `56877bc` | `starthere.md` + this file: onboarding and resumption notes |
 | `d9f10c0` | Oscilloscope opens on A, B and Y1 instead of A + Y1 + Y2 |
 | `06e80c4` | `handoff.md` / `starthere.md` rounded up after the default-view change |
-| `3d508db` | *On `feat/audio-preview`.* Optional audio preview: pure mappings + Web Audio graph in `src/audio/`, `useAudioPreview` hook, `AudioPanel`, muted-by-default toggle; suite 62 → 77 |
-| `0c4f834` | *On `feat/audio-preview`.* Preview reshaped to an audition bench: one Destination dropdown (level / pitch / filter cutoff) + one Drive amount, plus a biquad filter destination; suite 77 → 82 |
-| `aba2e08` | *On `feat/audio-preview`.* Preview goes silent while the tab is hidden (`pause()`/`resume()` on `visibilitychange` + `pagehide`/`pageshow`, context never suspended); suite 82 → 85 |
-| `5347f12` | *On `feat/audio-preview`.* Carrier defaults to concert A (`DEFAULT_CARRIER_HZ = 440`) with a 440 reset chip, so the pitch destination detunes around a real reference; suite 85 → 86 |
+| `3d508db` | Optional audio preview: pure mappings + Web Audio graph in `src/audio/`, `useAudioPreview` hook, `AudioPanel`, muted-by-default toggle; suite 62 → 77 |
+| `0c4f834` | Preview reshaped to an audition bench: one Destination dropdown (level / pitch / filter cutoff) + one Drive amount, plus a biquad filter destination; suite 77 → 82 |
+| `aba2e08` | Preview goes silent while the tab is hidden (`pause()`/`resume()` on `visibilitychange` + `pagehide`/`pageshow`, context never suspended); suite 82 → 85 |
+| `5347f12` | Carrier defaults to concert A (`DEFAULT_CARRIER_HZ = 440`) with a 440 reset chip, so the pitch destination detunes around a real reference; suite 85 → 86 |
+| `16ac37d` | CI: gzipped bundle budget (100 kB JS+CSS) enforced after the build; pull requests run the same gate with the deploy job guarded by `event_name`; concurrency per ref |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
@@ -115,7 +115,7 @@ node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vit
 npm run typecheck   # clean
 npm test            # 86 passed (8 files)
 npm run lint        # clean
-npm run build       # ~282 kB JS, ~15 kB CSS
+npm run build       # ~283 kB JS, ~15 kB CSS raw / ~88 kB gzipped (CI budget 100 kB)
 ```
 
 `npm ci` was required here: the working copy arrived without `node_modules`. `fnm exec
@@ -127,11 +127,10 @@ GitHub Actions, latest run green.
 
 ## Good next steps, in order
 
-1. **Land the audio preview** — done on `feat/audio-preview` (oscillator → gain 0 →
-   compressor → destination, driven from `engine.snapshot()`, built inside the enabling
-   click). Before merging: listen to it on real speakers in both themes, and confirm the
-   autoplay path feels right on Safari. Natural follow-ups, in order: one oscillator per
-   FUN slot with a small mixer, then a level meter — both still read `engine.snapshot()`.
+1. **Audio preview follow-ups** — shipped and live: one destination + one Drive amount,
+   biquad filter, hidden-tab muting, A440 carrier. Next, in order: one oscillator per FUN
+   slot with a small mixer, then a level meter — both still read `engine.snapshot()`. A
+   listen on Safari (autoplay + `resume()` behaviour) is still worth doing.
 2. **Retro screenshot + a "Themes" section** in the README — paired screenshots sell the app.
 3. **Additional model sets** when a manual or desktop SoundEditor turns up: add the id, tag
    `models`, extend `docs/fun-research.md`. The compiler enforces definition/implementation
