@@ -24,7 +24,7 @@ Node **20.19+** or **22.12+** is required (Vite 8).
 npm install
 npm run dev        # http://localhost:5173
 npm run typecheck  # tsc, strict
-npm test           # vitest, 77 tests
+npm test           # vitest, 82 tests
 npm run lint
 npm run build
 ```
@@ -38,11 +38,15 @@ envelope peak, scales the sustain level with it, and is also published as a rout
 input, so `Velocity` can drive a FUN's `a` or `b` directly.
 
 **Audio preview.** Off by default and silent until you switch it on (so no autoplay warning
-ever appears). One oscillator — sine, triangle, saw or square — follows a FUN output of your
-choosing: **level** is the unipolar view of `y`, `(y + 1) / 2`, and **pitch track** turns `y`
-into a detune offset of up to an octave either way. The signal path is
-`oscillator → gain (0 while off) → compressor limiter → output`, so a feedback FUN can never
-clip harshly, and the gain can never exceed the level slider.
+ever appears). Pick the FUN that drives it, then the **destination** it drives — level
+(amplitude), pitch (detune) or filter cutoff — and one **Drive** amount for how hard it
+pushes: 0 parks the destination at its base value, 1 is the full range (all of Level, ±1
+octave of detune, ±4 octaves of cutoff). Only the selected destination moves, so switching
+destination answers "what does this FUN do to that parameter?" without any other route
+getting in the way. The path is
+`oscillator → biquad (allpass unless cutoff is the destination) → gain (0 while off) →
+compressor limiter → output`, so a feedback FUN can never clip harshly and the gain can never
+exceed the Level slider.
 
 ## What it models
 
@@ -86,9 +90,9 @@ src/
 │   ├── engine.ts           # FunEngine: fixed-rate evaluator + ring buffers
 │   └── __tests__/          # 57 tests: catalog, sources, engine, presets, patch files
 ├── audio/                  # the only code that touches Web Audio
-│   ├── mapping.ts          # pure y → gain / detune mappings (unit tested)
-│   ├── preview.ts          # oscillator → gain (0) → compressor → destination
-│   └── __tests__/          # 15 tests: mappings + graph wiring against a fake context
+│   ├── mapping.ts          # pure y → level / detune / cutoff mappings (unit tested)
+│   ├── preview.ts          # oscillator → biquad → gain (0) → compressor → destination
+│   └── __tests__/          # 20 tests: mappings + graph wiring against a fake context
 ├── components/             # HeaderBar, SourcesPanel, AudioPanel, FunRack/FunCard, Oscilloscope
 ├── hooks/useEngineLoop.ts  # requestAnimationFrame → engine.advance() → draw
 ├── hooks/useAudioPreview.ts # rAF → engine.snapshot() → preview; owns the on/off toggle
@@ -122,8 +126,9 @@ A custom domain later only needs the `CNAME` file and that variable removed.
 ## Status / roadmap
 
 - [x] K2000/K2500 equation set, sources, engine, UI, presets, persistence
-- [x] Audio preview (optional, muted by default: one oscillator follows a FUN output —
-      `src/audio/mapping.ts` for the maths, `src/audio/preview.ts` for the graph)
+- [x] Audio preview (optional, muted by default: one FUN drives one destination — level,
+      pitch or filter cutoff — with a single Drive amount; `src/audio/mapping.ts` for the
+      maths, `src/audio/preview.ts` for the graph)
 - [ ] Per-card sparklines, MIDI input
 - [ ] K2600 / K2661 / K2700 / K20 Series / PC3 / PC4 equation sets (need manuals or the
       free desktop editors' FUN dropdowns)

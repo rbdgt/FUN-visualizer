@@ -1,16 +1,29 @@
 import {
-  DEPTH_MAX,
-  DEPTH_MIN,
+  CUTOFF_MAX,
+  CUTOFF_MIN,
+  DRIVE_MAX,
+  DRIVE_MIN,
   FREQUENCY_MAX,
   FREQUENCY_MIN,
   LEVEL_MAX,
   LEVEL_MIN,
+  PREVIEW_DESTINATIONS,
+  PREVIEW_FILTERS,
   PREVIEW_SLOTS,
   PREVIEW_WAVEFORMS,
-  amplitudeFor,
+  Q_MAX,
+  Q_MIN,
+  cutoffFor,
+  detuneFor,
   frequencyFor,
+  gainFor,
 } from '../audio/mapping'
-import type { AudioPreviewSettings, PreviewWaveform } from '../audio/mapping'
+import type {
+  AudioPreviewSettings,
+  PreviewDestination,
+  PreviewFilterType,
+  PreviewWaveform,
+} from '../audio/mapping'
 import { formatBipolar } from '../engine/math'
 import type { FunSlotId } from '../engine/types'
 import { Panel, Select, SliderRow, Toggle } from './controls'
@@ -36,9 +49,10 @@ const SLOT_LABELS: Record<FunSlotId, string> = {
 /**
  * Audio preview controls.
  *
- * The mapping is deliberately narrow and stated in the panel: level follows the unipolar
- * view of the chosen FUN output, pitch follows it as a detune offset. The limiter sits
- * after a gain that can never exceed `level`, so a feedback FUN cannot blow up the ears.
+ * The FUN output drives ONE destination at a time, through one `Drive` amount: this is an
+ * audition bench, so the panel shows exactly which parameter is being moved and by how much.
+ * The limiter sits after a gain that can never exceed `Level`, so a feedback FUN cannot blow
+ * up the ears.
  */
 export function AudioPanel({
   enabled,
@@ -49,13 +63,31 @@ export function AudioPanel({
   onChange,
 }: AudioPanelProps) {
   const patch = (partial: Partial<AudioPreviewSettings>) => onChange({ ...settings, ...partial })
-  const gain = amplitudeFor(value, settings.level)
+  const gain = gainFor(settings, value)
   const frequency = frequencyFor(settings, value)
+  const detune = detuneFor(value, settings.drive)
+  const cutoff = cutoffFor(settings.filterCutoffHz, value, settings.drive)
+
+  // The readout resolves the one number the FUN is moving, in that destination's own units.
+  const readoutLabel =
+    settings.destination === 'level'
+      ? 'gain (level scaled by the signal)'
+      : settings.destination === 'pitch'
+        ? 'detune · carrier'
+        : 'filter corner'
+  const readoutValue =
+    settings.destination === 'level'
+      ? gain.toFixed(3)
+      : settings.destination === 'pitch'
+        ? `${detune >= 0 ? '+' : '-'}${Math.abs(detune).toFixed(0)} ct · ${frequency.toFixed(1)} Hz`
+        : cutoff >= 1000
+          ? `${(cutoff / 1000).toFixed(2)} kHz`
+          : `${cutoff.toFixed(0)} Hz`
 
   return (
     <Panel
       title="Audio preview"
-      subtitle="One oscillator follows a FUN output · muted at startup"
+      subtitle="One FUN into one destination · muted at startup"
     >
       <div className="flex flex-col gap-3">
         {supported ? (
@@ -90,6 +122,30 @@ export function AudioPanel({
           ))}
         </Select>
 
+        <Select
+          label="Destination"
+          value={settings.destination}
+          onChange={(next) => patch({ destination: next as PreviewDestination })}
+        >
+          {PREVIEW_DESTINATIONS.map((destination) => (
+            <option key={destination.id} value={destination.id}>
+              {destination.label}
+            </option>
+          ))}
+        </Select>
+
+        <SliderRow
+          label="Drive"
+          value={settings.drive}
+          min={DRIVE_MIN}
+          max={DRIVE_MAX}
+          step={0.01}
+          decimals={2}
+          onChange={(drive) => patch({ drive })}
+          resets={[0, 1]}
+          title="How hard the FUN drives the destination: 0 parks it at the base value, 1 is the full range (all of Level, one octave of detune, four octaves of cutoff)"
+        />
+
         <SliderRow
           label="Level"
           value={settings.level}
@@ -99,7 +155,7 @@ export function AudioPanel({
           decimals={2}
           onChange={(level) => patch({ level })}
           resets={[0]}
-          title="Master level. Muted by default; the signal scales it down, never up."
+          title="Master level: the loudness ceiling. When level is the destination the signal scales it; pitch and cutoff destinations leave it steady"
         />
 
         <SliderRow
@@ -112,32 +168,61 @@ export function AudioPanel({
           unit="Hz"
           decimals={0}
           onChange={(frequencyHz) => patch({ frequencyHz })}
-          title="Oscillator frequency before pitch tracking (40 .. 2000 Hz)"
+          title="Oscillator frequency before tracking (40 .. 2000 Hz)"
         />
 
-        <SliderRow
-          label="Pitch track"
-          value={settings.depthCents}
-          min={DEPTH_MIN}
-          max={DEPTH_MAX}
-          step={10}
-          unit="ct"
-          decimals={0}
-          onChange={(depthCents) => patch({ depthCents })}
-          resets={[0]}
-          title="Detune at y = +-1. 0 keeps a steady pitch; 1200 is one octave each way."
-        />
+        {settings.destination === 'cutoff' ? (
+          <div className="flex flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)]/40 p-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">
+              Filter
+            </span>
+            <Select
+              label="Shape"
+              value={settings.filterType}
+              onChange={(next) => patch({ filterType: next as PreviewFilterType })}
+            >
+              {PREVIEW_FILTERS.map((filter) => (
+                <option key={filter.id} value={filter.id}>
+                  {filter.label}
+                </option>
+              ))}
+            </Select>
+            <SliderRow
+              label="Cutoff"
+              value={settings.filterCutoffHz}
+              min={CUTOFF_MIN}
+              max={CUTOFF_MAX}
+              step={1}
+              scale="log"
+              unit="Hz"
+              decimals={0}
+              onChange={(filterCutoffHz) => patch({ filterCutoffHz })}
+              title="Corner before tracking (40 Hz .. 12 kHz)"
+            />
+            <SliderRow
+              label="Resonance"
+              value={settings.filterQ}
+              min={Q_MIN}
+              max={Q_MAX}
+              step={0.05}
+              decimals={2}
+              unit="Q"
+              onChange={(filterQ) => patch({ filterQ })}
+              title="Static resonance: the FUN drives the corner, not Q"
+            />
+          </div>
+        ) : null}
 
         <div className="flex flex-col gap-0.5 border-t border-[color:var(--border-subtle)] pt-2 text-[10px] text-[color:var(--text-muted)]">
           <div className="tabular flex items-center justify-between gap-2">
             <span>
               {settings.slotId.toUpperCase()} y {formatBipolar(value)}
             </span>
-            <span>gain {gain.toFixed(3)}</span>
+            <span>drive {settings.drive.toFixed(2)}</span>
           </div>
           <div className="tabular flex items-center justify-between gap-2">
-            <span>level = (y + 1) / 2 · gain</span>
-            <span>{frequency.toFixed(1)} Hz</span>
+            <span>{readoutLabel}</span>
+            <span>{readoutValue}</span>
           </div>
         </div>
       </div>

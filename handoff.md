@@ -20,9 +20,9 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1) |
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
-| Audio preview | Optional, off and silent at startup. One oscillator follows a chosen FUN output: level = `(y+1)/2`, pitch track = `y` as detune; graph is osc → gain(0) → compressor → destination, created inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
+| Audio preview | Optional, off and silent at startup. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
 | Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests, `BASE_PATH` derived from repo name |
-| Tests | 77 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
+| Tests | 82 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
 
 ## What happened, in commits
 
@@ -67,6 +67,8 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | MIT licence | Wanted to be forkable and shareable with the Kurzweil community |
 | Default view is A + B + Y1 | The default patch (`a + b`) then reads as its two operands plus its result; hiding B behind a dimmed toggle and lighting Y2 up instead made the first screen harder to read than the maths |
 | Trace visibility stays out of `localStorage` | It is a viewing preference, not part of the patch — reload returns to the default view, so no stale session can restore a confusing selection |
+| The preview drives **one destination at a time** | This is an audition bench for FUN output, not a V.A.S.T. reconstruction: one Destination dropdown plus one Drive slider answers "what does this FUN do to this parameter?" faster than three simultaneous routes competing for the ear. The maths is per-destination, so a route list would be a UI change if simultaneous modulation is ever wanted |
+| The preview filter is an audition filter, not a V.A.S.T. block | Nothing about the K2500's DSP algorithms is claimed; a plain biquad is enough to hear a FUN sweep a corner. It is bypassed with `type = 'allpass'` rather than by rewiring, so changing destination never clicks |
 | The preview is not auto-muted when the tab hides | rAF stops when hidden (so does the engine), which merely holds the last level. Muting on `visibilitychange` would have to resume the context outside a gesture — the one case Safari refuses — so the escape hatch is switching the preview off |
 
 ## Known gaps and open questions
@@ -85,9 +87,9 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
    K2000 manual.
 7. **K2600 / K2661 / K2700 / K20xx / PC3 / PC4 / Forte** sets are unknown; the registry tags
    `models` per equation so this stays data-only work.
-8. **Audio preview stays deliberately coarse** — one oscillator, level and pitch only. No
-   audio-rate modulation of the carrier (the FUN outputs are control signals latched every
-   20 ms; resynthesising them at audio rate would be a different feature).
+8. **Audio preview stays deliberately coarse** — one oscillator, one destination at a time.
+   No audio-rate modulation of the carrier (the FUN outputs are control signals latched
+   every 20 ms; resynthesising them at audio rate would be a different feature).
 9. **Single-note model** — one velocity value and one ADSR mirrored across the three envelope
    sources; no per-note-on history.
 10. **Latch state is not persisted** across reloads.
@@ -106,9 +108,9 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 ```bash
 node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vite 8's floor
 npm run typecheck   # clean
-npm test            # 77 passed (8 files)
+npm test            # 82 passed (8 files)
 npm run lint        # clean
-npm run build       # ~279 kB JS, ~15 kB CSS
+npm run build       # ~282 kB JS, ~15 kB CSS
 ```
 
 `npm ci` was required here: the working copy arrived without `node_modules`. `fnm exec
@@ -137,7 +139,7 @@ GitHub Actions, latest run green.
 ```bash
 git pull --ff-only     # or: git fetch && git reset --hard origin/main
 npm ci
-npm test               # expect 77 passing
+npm test               # expect 82 passing
 npm run dev
 ```
 

@@ -7,21 +7,26 @@
  *
  * Graph - safe by construction:
  *
- *   OscillatorNode -> GainNode (0 while muted) -> DynamicsCompressorNode -> destination
+ *   OscillatorNode -> BiquadFilterNode -> GainNode (0 while muted)
+ *                  -> DynamicsCompressorNode -> destination
  *
+ *  - The biquad is always present but transparent (`allpass`) unless the destination is the
+ *    filter cutoff, so changing destination never rewires the graph mid-tone.
  *  - The context is created on the first `start()` (a user gesture), never at import time,
  *    so a freshly loaded page makes no noise and no autoplay warning appears.
- *  - The gain starts at 0 and only ever reaches `level * (y + 1) / 2`, i.e. at most 1.
+ *  - The gain starts at 0 and only ever reaches `level`, so `level` is the loudness ceiling.
  *  - The compressor is a limiter of last resort for extreme or feedback FUN values.
  *  - Parameter changes use `setTargetAtTime`, so 20 ms latched steps do not click.
  */
 import {
-  DEFAULT_AUDIO_PREVIEW_SETTINGS,
   MUTE_TAU_SEC,
   SMOOTHING_TAU_SEC,
-  amplitudeFor,
+  DEFAULT_AUDIO_PREVIEW_SETTINGS,
+  clampCutoff,
   clampSettings,
+  cutoffFor,
   detuneFor,
+  gainFor,
 } from './mapping'
 import type { AudioPreviewSettings } from './mapping'
 
@@ -34,6 +39,7 @@ const SUSPEND_DELAY_MS = 150
 export class AudioPreview {
   private context: AudioContext | null = null
   private oscillator: OscillatorNode | null = null
+  private filter: BiquadFilterNode | null = null
   private gain: GainNode | null = null
   private limiter: DynamicsCompressorNode | null = null
   private settings: AudioPreviewSettings
@@ -42,6 +48,7 @@ export class AudioPreview {
   private lastY = 0
   private lastGain = Number.NaN
   private lastDetune = Number.NaN
+  private lastCutoff = Number.NaN
   private lastFrequency = Number.NaN
 
   constructor(settings: AudioPreviewSettings = DEFAULT_AUDIO_PREVIEW_SETTINGS) {
@@ -114,9 +121,12 @@ export class AudioPreview {
     if (this.oscillator && this.settings.waveform !== previous.waveform) {
       this.oscillator.type = this.settings.waveform
     }
+    // Shape and resonance are user settings rather than modulated values, so they are applied
+    // here and now — including while stopped, so the next `start()` picks them up.
+    this.applyFilter()
     if (!this.running) return
-    // Level and carrier changes are applied immediately; per-frame `update()` keeps the
-    // signal-driven part smooth.
+    // Shape and resonance are user settings, not modulated values: `applyFilter()` above
+    // already handled them (also while stopped). Level and carrier are re-asserted here.
     this.writeMaster()
     this.writeFrequency()
   }
@@ -130,16 +140,30 @@ export class AudioPreview {
     if (!context || !gain) return
 
     const now = context.currentTime
-    const target = amplitudeFor(y, this.settings.level)
+    const { destination, drive } = this.settings
+
+    // Only the active destination moves; the other two are parked at their base value.
+    const target = gainFor(this.settings, y)
     if (!(Math.abs(target - this.lastGain) < EPSILON)) {
       gain.gain.setTargetAtTime(target, now, SMOOTHING_TAU_SEC)
       this.lastGain = target
     }
 
-    const detune = detuneFor(y, this.settings.depthCents)
+    const detune = destination === 'pitch' ? detuneFor(y, drive) : 0
     if (this.oscillator && !(Math.abs(detune - this.lastDetune) < EPSILON)) {
       this.oscillator.detune.setTargetAtTime(detune, now, SMOOTHING_TAU_SEC)
       this.lastDetune = detune
+    }
+
+    if (this.filter) {
+      const cutoff =
+        destination === 'cutoff'
+          ? cutoffFor(this.settings.filterCutoffHz, y, drive)
+          : clampCutoff(this.settings.filterCutoffHz)
+      if (!(Math.abs(cutoff - this.lastCutoff) < EPSILON)) {
+        this.filter.frequency.setTargetAtTime(cutoff, now, SMOOTHING_TAU_SEC)
+        this.lastCutoff = cutoff
+      }
     }
   }
 
@@ -156,15 +180,18 @@ export class AudioPreview {
       // Already stopped - nothing to unwind.
     }
     this.oscillator?.disconnect()
+    this.filter?.disconnect()
     this.gain?.disconnect()
     this.limiter?.disconnect()
     void this.context?.close()
     this.context = null
     this.oscillator = null
+    this.filter = null
     this.gain = null
     this.limiter = null
     this.lastGain = Number.NaN
     this.lastDetune = Number.NaN
+    this.lastCutoff = Number.NaN
     this.lastFrequency = Number.NaN
   }
 
@@ -172,9 +199,23 @@ export class AudioPreview {
     const context = this.context
     const gain = this.gain
     if (!context || !gain) return
-    const target = amplitudeFor(this.lastY, this.settings.level)
+    const target = gainFor(this.settings, this.lastY)
     gain.gain.setTargetAtTime(target, context.currentTime, SMOOTHING_TAU_SEC)
     this.lastGain = target
+  }
+
+  /**
+   * Mirror the user's filter settings onto the biquad: shape and resonance.
+   *
+   * `allpass` is the bypass: flat magnitude, no rewiring, no click. The resting corner is
+   * written per frame by `update()`.
+   */
+  private applyFilter(): void {
+    const filter = this.filter
+    if (!filter) return
+    const { destination, filterType, filterQ } = this.settings
+    filter.type = destination === 'cutoff' ? filterType : 'allpass'
+    filter.Q.value = filterQ
   }
 
   private writeFrequency(): void {
@@ -198,11 +239,13 @@ export class AudioPreview {
       const AudioContextCtor = window.AudioContext
       const context = new AudioContextCtor({ latencyHint: 'interactive' })
       const oscillator = context.createOscillator()
+      const filter = context.createBiquadFilter()
       const gain = context.createGain()
       const limiter = context.createDynamicsCompressor()
 
       oscillator.type = this.settings.waveform
       oscillator.frequency.value = this.settings.frequencyHz
+      filter.frequency.value = clampCutoff(this.settings.filterCutoffHz)
       // Silent until the first update() writes a level, so a slow first frame stays quiet.
       gain.gain.value = 0
 
@@ -212,15 +255,18 @@ export class AudioPreview {
       limiter.attack.value = 0.003
       limiter.release.value = 0.25
 
-      oscillator.connect(gain)
+      oscillator.connect(filter)
+      filter.connect(gain)
       gain.connect(limiter)
       limiter.connect(context.destination)
       oscillator.start()
 
       this.context = context
       this.oscillator = oscillator
+      this.filter = filter
       this.gain = gain
       this.limiter = limiter
+      this.applyFilter()
       return true
     } catch {
       // Autoplay policy, an exhausted device list, or no Web Audio at all.

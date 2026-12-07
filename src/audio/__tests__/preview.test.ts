@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { DEFAULT_AUDIO_PREVIEW_SETTINGS, amplitudeFor } from '../mapping'
+import {
+  DEFAULT_AUDIO_PREVIEW_SETTINGS,
+  PITCH_TRACK_MAX_CENTS,
+  cutoffFor,
+  gainFor,
+} from '../mapping'
 import { AudioPreview } from '../preview'
 
 /**
@@ -60,6 +65,12 @@ class FakeGain extends FakeNode {
   gain = new FakeParam(1)
 }
 
+class FakeBiquad extends FakeNode {
+  type: string = 'lowpass'
+  frequency = new FakeParam(350)
+  Q = new FakeParam(1)
+}
+
 class FakeLimiter extends FakeNode {
   threshold = new FakeParam(-24)
   knee = new FakeParam(30)
@@ -73,6 +84,7 @@ class FakeContext {
   currentTime = 0
   destination = new FakeNode()
   oscillators: FakeOscillator[] = []
+  biquads: FakeBiquad[] = []
   gains: FakeGain[] = []
   limiters: FakeLimiter[] = []
   closed = false
@@ -81,6 +93,12 @@ class FakeContext {
     const oscillator = new FakeOscillator()
     this.oscillators.push(oscillator)
     return oscillator
+  }
+
+  createBiquadFilter(): FakeBiquad {
+    const biquad = new FakeBiquad()
+    this.biquads.push(biquad)
+    return biquad
   }
 
   createGain(): FakeGain {
@@ -155,7 +173,7 @@ describe('audio preview graph', () => {
     expect(contexts).toHaveLength(0)
   })
 
-  it('builds osc -> gain -> limiter -> destination only on start', () => {
+  it('builds osc -> filter -> gain -> limiter -> destination only on start', () => {
     installFakeAudio()
     const preview = createPreview()
     expect(contexts).toHaveLength(0)
@@ -165,15 +183,21 @@ describe('audio preview graph', () => {
 
     const [context] = contexts
     const [oscillator] = context.oscillators
+    const [biquad] = context.biquads
     const [gain] = context.gains
     const [limiter] = context.limiters
     expect(context.oscillators).toHaveLength(1)
     expect(oscillator.started).toBe(true)
     expect(oscillator.type).toBe(DEFAULT_AUDIO_PREVIEW_SETTINGS.waveform)
     expect(oscillator.frequency.value).toBe(DEFAULT_AUDIO_PREVIEW_SETTINGS.frequencyHz)
-    expect(oscillator.outputs).toEqual([gain])
+    expect(oscillator.outputs).toEqual([biquad])
+    expect(biquad.outputs).toEqual([gain])
     expect(gain.outputs).toEqual([limiter])
     expect(limiter.outputs).toEqual([context.destination])
+    // The biquad is transparent until the cutoff is the destination.
+    expect(biquad.type).toBe('allpass')
+    expect(biquad.Q.value).toBe(DEFAULT_AUDIO_PREVIEW_SETTINGS.filterQ)
+    expect(biquad.frequency.value).toBe(DEFAULT_AUDIO_PREVIEW_SETTINGS.filterCutoffHz)
     // A limiter of last resort, per the engineering rules.
     expect(limiter.threshold.value).toBeLessThan(0)
     expect(limiter.ratio.value).toBeGreaterThan(1)
@@ -187,7 +211,7 @@ describe('audio preview graph', () => {
     const level = DEFAULT_AUDIO_PREVIEW_SETTINGS.level
 
     preview.update(0)
-    expect(gain.gain.value).toBeCloseTo(amplitudeFor(0, level), 6)
+    expect(gain.gain.value).toBeCloseTo(gainFor(DEFAULT_AUDIO_PREVIEW_SETTINGS, 0), 6)
     preview.update(1)
     expect(gain.gain.value).toBeCloseTo(level, 6)
     preview.update(-1)
@@ -197,6 +221,78 @@ describe('audio preview graph', () => {
     expect(gain.gain.value).toBeLessThanOrEqual(1)
     preview.update(Number.NaN)
     expect(Number.isFinite(gain.gain.value)).toBe(true)
+  })
+
+  it('drives only the destination parameter', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [context] = contexts
+    const [oscillator] = context.oscillators
+    const [biquad] = context.biquads
+    const [gain] = context.gains
+    const level = DEFAULT_AUDIO_PREVIEW_SETTINGS.level
+    const base = DEFAULT_AUDIO_PREVIEW_SETTINGS.filterCutoffHz
+
+    // level (the default): the gain follows y, carrier and corner stay at base.
+    preview.update(1)
+    expect(gain.gain.value).toBeCloseTo(level, 6)
+    expect(oscillator.detune.value).toBe(0)
+    expect(biquad.frequency.value).toBe(base)
+
+    // pitch: the gain is steady, the carrier detunes.
+    preview.setSettings({ ...DEFAULT_AUDIO_PREVIEW_SETTINGS, destination: 'pitch' })
+    preview.update(1)
+    expect(gain.gain.value).toBeCloseTo(level, 6)
+    expect(oscillator.detune.value).toBeCloseTo(PITCH_TRACK_MAX_CENTS, 6)
+    expect(biquad.frequency.value).toBe(base)
+
+    // cutoff: the corner moves, gain and pitch are steady.
+    preview.setSettings({ ...DEFAULT_AUDIO_PREVIEW_SETTINGS, destination: 'cutoff' })
+    preview.update(1)
+    expect(gain.gain.value).toBeCloseTo(level, 6)
+    expect(oscillator.detune.value).toBe(0)
+    expect(biquad.type).toBe('lowpass')
+    expect(biquad.frequency.value).toBeCloseTo(
+      cutoffFor(base, 1, DEFAULT_AUDIO_PREVIEW_SETTINGS.drive),
+      6,
+    )
+
+    // Drive 0 parks whatever destination is selected.
+    preview.setSettings({ ...DEFAULT_AUDIO_PREVIEW_SETTINGS, destination: 'cutoff', drive: 0 })
+    preview.update(-1)
+    expect(biquad.frequency.value).toBeCloseTo(base, 6)
+  })
+
+  it('keeps the biquad transparent unless the cutoff is the destination', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [biquad] = contexts[0].biquads
+
+    // Bypass by shape, so the graph is never rewired mid-tone.
+    expect(biquad.type).toBe('allpass')
+
+    preview.setSettings({
+      ...DEFAULT_AUDIO_PREVIEW_SETTINGS,
+      destination: 'cutoff',
+      filterType: 'highpass',
+      filterQ: 4,
+    })
+    expect(biquad.type).toBe('highpass')
+    expect(biquad.Q.value).toBe(4)
+
+    preview.setSettings({ ...DEFAULT_AUDIO_PREVIEW_SETTINGS, destination: 'level' })
+    expect(biquad.type).toBe('allpass')
+
+    // Settings edited while stopped still reach the biquad.
+    preview.stop()
+    preview.setSettings({
+      ...DEFAULT_AUDIO_PREVIEW_SETTINGS,
+      destination: 'cutoff',
+      filterType: 'bandpass',
+    })
+    expect(biquad.type).toBe('bandpass')
   })
 
   it('keeps a still signal off the automation queue', () => {
