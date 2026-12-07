@@ -29,7 +29,10 @@ npm run lint
 npm run build
 ```
 
-Space bar toggles freeze; everything else is on screen.
+Space bar toggles freeze; everything else is on screen. On a wide window (≥ 1280 px) the
+controls sit in three panes — **Sources ‖ Note + Audio ‖ scope + FUN rack** — each scrolling on
+its own, so the note and audio controls never need hunting for. Narrow windows stack into one
+column and the page scrolls, with the scope keeping a usable height.
 
 **Gate and velocity.** The gate button is momentary — press and hold to open it, release to
 close it (it captures the pointer, so dragging off it still releases cleanly). Tick
@@ -64,7 +67,8 @@ exceed the Level slider. It goes silent whenever the tab is hidden — the engin
 **Carrier follows note** makes it sound the pitch you actually play (A4 = 440 Hz), and that
 pitch *latches*: it holds through the release tail and stays put until you move the Carrier
 slider, which hands control back to the slider. A440 is the at-rest default, before the first
-note.
+note. A **Cut audio** button sits in the header: one click mutes immediately and drops any held
+keys (all-notes-off), keeping every setting — no hunting for the toggle when a patch gets loud.
 
 ## What it models
 

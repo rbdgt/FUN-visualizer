@@ -499,4 +499,20 @@ describe('audio preview graph', () => {
     expect(preview.start()).toBe(true)
     expect(oscillator.frequency.value).toBeCloseTo(196, 6)
   })
+
+  it('tolerates being stopped twice, so a panicky double-click is harmless', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    preview.update(0.5)
+    const [gain] = contexts[0].gains
+
+    preview.stop()
+    const scheduled = gain.gain.targets.length
+    preview.stop()
+
+    expect(preview.isRunning).toBe(false)
+    expect(gain.gain.value).toBe(0)
+    expect(gain.gain.targets).toHaveLength(scheduled)
+  })
 })

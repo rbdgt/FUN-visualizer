@@ -21,6 +21,12 @@ interface HeaderBarProps {
   onSavePatch: () => void
   onLoadPatch: (file: File) => void
   patchNotice: string | null
+  /** True while the audio preview is producing sound. */
+  audioOn: boolean
+  /** False when the browser has no Web Audio; the panic button is then inert. */
+  audioSupported: boolean
+  /** Emergency stop: mute now, keep every setting. */
+  onPanic: () => void
 }
 
 function Chip({
@@ -66,6 +72,9 @@ export function HeaderBar({
   onSavePatch,
   onLoadPatch,
   patchNotice,
+  audioOn,
+  audioSupported,
+  onPanic,
 }: HeaderBarProps) {
   const fileRef = useRef<HTMLInputElement | null>(null)
 
@@ -123,6 +132,28 @@ export function HeaderBar({
         <Chip active={!frozen} onClick={onToggleFrozen} title="Space bar toggles freeze">
           {frozen ? 'Frozen' : 'Running'}
         </Chip>
+        {/*
+          The panic button: loud while the preview is making sound, inert when it is not.
+          It has to be reachable without scrolling or hunting for a checkbox.
+        */}
+        <button
+          type="button"
+          onClick={onPanic}
+          disabled={!audioSupported || !audioOn}
+          aria-label="Cut the audio output"
+          title={
+            audioOn
+              ? 'Cut the audio output immediately (every setting is kept)'
+              : 'Audio is already off'
+          }
+          className={`rounded-[var(--radius-ui)] border px-2.5 py-1 text-xs font-semibold uppercase tracking-wide transition-colors ${
+            audioOn
+              ? 'border-[color:var(--danger)] bg-[color:var(--danger)] text-[color:var(--danger-contrast)] hover:opacity-90'
+              : 'border-[color:var(--border-subtle)] bg-[color:var(--bg-input)] text-[color:var(--text-muted)] opacity-60'
+          }`}
+        >
+          Cut audio
+        </button>
         <Chip active={false} onClick={onReset} title="Clear states and traces">
           Reset
         </Chip>

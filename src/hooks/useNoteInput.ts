@@ -42,6 +42,8 @@ export interface NoteInputController {
   midiEnabled: boolean
   midiDevices: string[]
   toggleMidi: () => void
+  /** All-notes-off: drop every held key, used by the panic button. */
+  releaseAll: () => void
 }
 
 /**
@@ -227,5 +229,6 @@ export function useNoteInput(options: NoteInputOptions = {}): NoteInputControlle
     midiEnabled,
     midiDevices,
     toggleMidi,
+    releaseAll: releaseEverything,
   }
 }

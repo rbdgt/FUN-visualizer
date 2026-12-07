@@ -19,6 +19,11 @@ export interface AudioPreviewController {
    * slider (or passing `null`) hands control back to the slider.
    */
   setNoteCarrier: (hz: number | null) => void
+  /**
+   * Emergency stop: mute the output now and switch the preview off, keeping every setting.
+   * Idempotent, so a panicky double-click is harmless.
+   */
+  panic: () => void
 }
 
 /**
@@ -71,6 +76,18 @@ export function useAudioPreview(
     settingsRef.current = clamped
     setSettingsState(clamped)
     previewRef.current?.setSettings(clamped)
+  }, [])
+
+  const panic = useCallback(() => {
+    // Mute first (stop() ramps and parks), then forget the latched pitch so re-enabling
+    // starts from the Carrier setting. Settings themselves are untouched.
+    noteCarrierRef.current = null
+    previewRef.current?.setCarrierOverride(null)
+    previewRef.current?.stop()
+    if (enabledRef.current) {
+      enabledRef.current = false
+      setEnabled(false)
+    }
   }, [])
 
   const toggle = useCallback(() => {
@@ -153,5 +170,5 @@ export function useAudioPreview(
     }
   }, [])
 
-  return { enabled, supported, settings, toggle, setSettings, setNoteCarrier }
+  return { enabled, supported, settings, toggle, setSettings, setNoteCarrier, panic }
 }

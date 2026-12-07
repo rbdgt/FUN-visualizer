@@ -198,6 +198,12 @@ function App() {
     [audio],
   )
 
+  /** Emergency stop: cut the audio and drop any held keys. Settings survive untouched. */
+  const handlePanic = useCallback(() => {
+    noteInput.releaseAll()
+    audio.panic()
+  }, [audio, noteInput])
+
   const handlePresetChange = useCallback(
     (id: string) => {
       const preset = PRESET_MAP.get(id)
@@ -273,33 +279,61 @@ function App() {
         onSavePatch={handleSavePatch}
         onLoadPatch={handleLoadPatch}
         patchNotice={patchNotice}
+        audioOn={audio.enabled}
+        audioSupported={audio.supported}
+        onPanic={handlePanic}
       />
 
-      <main className="grid min-h-0 flex-1 gap-3 overflow-hidden p-3 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)]">
-        <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
-          <SourcesPanel config={sources} values={snapshot.sources} onChange={handleSourcesChange} />
-          <NotePanel input={noteInput} />
-          <AudioPanel
-            enabled={audio.enabled}
-            supported={audio.supported}
-            settings={audio.settings}
-            value={snapshot.slots[audio.settings.slotId].y}
-            noteHz={noteHz}
-            noteLabel={noteLabel}
-            onToggle={audio.toggle}
-            onChange={handleAudioSettings}
-          />
-        </div>
+      <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:overflow-hidden">
+        <div className="flex min-h-0 flex-col gap-3 lg:h-full lg:flex-row">
+          {/*
+            Left region. Below xl it is a single scrolling stack (Sources, then Note + Audio);
+            at xl it splits into two independently scrolling panes, so the note and audio
+            controls are always on screen without hunting through a 1500 px column.
+          */}
+          <div className="flex min-h-0 flex-col gap-3 lg:w-[300px] lg:shrink-0 lg:overflow-y-auto xl:w-auto xl:flex-row xl:overflow-hidden">
+            <div className="flex min-h-0 flex-col gap-3 xl:w-[320px] xl:shrink-0 xl:overflow-y-auto xl:pr-1">
+              <SourcesPanel
+                config={sources}
+                values={snapshot.sources}
+                onChange={handleSourcesChange}
+              />
+            </div>
 
-        <div className="flex min-h-0 flex-col gap-3">
-          <Oscilloscope engine={engine} timebaseMs={timebaseMs} theme={theme} />
-          <div className="min-h-0 overflow-y-auto pr-1">
-            <FunRack
-              slots={slots}
-              readouts={snapshot.slots}
-              onEquationChange={handleEquationChange}
-              onInputChange={handleInputChange}
+            <div className="flex min-h-0 flex-col gap-3 xl:w-[300px] xl:shrink-0 xl:overflow-y-auto xl:pr-1">
+              <NotePanel input={noteInput} />
+              <AudioPanel
+                enabled={audio.enabled}
+                supported={audio.supported}
+                settings={audio.settings}
+                value={snapshot.slots[audio.settings.slotId].y}
+                noteHz={noteHz}
+                noteLabel={noteLabel}
+                onToggle={audio.toggle}
+                onChange={handleAudioSettings}
+              />
+            </div>
+          </div>
+
+          {/*
+            Scope + FUN rack. The scope takes a viewport-relative height while the page
+            scrolls (narrow), and fills the remaining column height from lg up.
+          */}
+          <div className="flex min-h-0 flex-col gap-3 lg:flex-1">
+            <Oscilloscope
+              engine={engine}
+              timebaseMs={timebaseMs}
+              theme={theme}
+              className="h-[clamp(220px,40vh,420px)] shrink-0 lg:h-auto lg:flex-1"
             />
+            <div className="min-h-0 lg:overflow-y-auto lg:pr-1">
+              <FunRack
+                slots={slots}
+                readouts={snapshot.slots}
+                onEquationChange={handleEquationChange}
+                onInputChange={handleInputChange}
+              />
+            </div>
           </div>
         </div>
       </main>
