@@ -215,8 +215,10 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
           />
         </div>
 
-        {lfoSection('lfo1', 'LFO 1')}
-        {lfoSection('lfo2', 'LFO 2')}
+        <div className="grid gap-2 @sm:grid-cols-2">
+          {lfoSection('lfo1', 'LFO 1')}
+          {lfoSection('lfo2', 'LFO 2')}
+        </div>
 
         <div className="flex flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)]/40 p-2">
           <div className="flex items-center justify-between gap-2">
@@ -227,10 +229,9 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               {formatBipolar(values.env2)}
             </span>
           </div>
-          <div className="grid gap-2 @3xs:grid-cols-2">
+          <div className="grid gap-2 @sm:grid-cols-2">
             <SliderRow
-              label="A"
-              ariaLabel="Attack"
+              label="Attack"
               title="Attack time"
               value={config.env.attackSec}
               min={0}
@@ -241,8 +242,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               resets={[0]}
             />
             <SliderRow
-              label="D"
-              ariaLabel="Decay"
+              label="Decay"
               title="Decay time"
               value={config.env.decaySec}
               min={0}
@@ -253,8 +253,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               resets={[0]}
             />
             <SliderRow
-              label="S"
-              ariaLabel="Sustain"
+              label="Sustain"
               title="Sustain level"
               value={config.env.sustainLevel}
               min={0}
@@ -266,8 +265,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               resets={[0, 1]}
             />
             <SliderRow
-              label="R"
-              ariaLabel="Release"
+              label="Release"
               title="Release time"
               value={config.env.releaseSec}
               min={0}

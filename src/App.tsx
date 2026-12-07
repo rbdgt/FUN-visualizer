@@ -256,29 +256,20 @@ function App() {
       <main className="min-h-0 flex-1 overflow-y-auto p-3 lg:overflow-hidden">
         <div className="flex min-h-0 flex-col gap-3 lg:h-full lg:flex-row">
           {/*
-            Left region. Below xl it is one scrolling strip (Sources, then Audio); at xl it
-            splits into two independently scrolling panes, so the audio controls are always
-            on screen instead of a scroll away.
+            One wide control column: Sources, then the audio preview. It is wide enough that
+            the panels can pair their controls up internally (two columns, LFOs side by side)
+            instead of stacking them into a long list.
           */}
-          <div className="flex min-h-0 min-w-0 shrink-0 flex-col gap-3 lg:w-[300px] lg:overflow-x-hidden lg:overflow-y-auto xl:w-auto xl:flex-row xl:overflow-hidden">
-            <div className="flex min-h-0 min-w-0 shrink-0 flex-col gap-3 xl:w-[320px] xl:overflow-x-hidden xl:overflow-y-auto xl:pr-1">
-              <SourcesPanel
-                config={sources}
-                values={snapshot.sources}
-                onChange={handleSourcesChange}
-              />
-            </div>
-
-            <div className="flex min-h-0 min-w-0 shrink-0 flex-col gap-3 xl:w-[300px] xl:overflow-x-hidden xl:overflow-y-auto xl:pr-1">
-              <AudioPanel
-                enabled={audio.enabled}
-                supported={audio.supported}
-                settings={audio.settings}
-                value={snapshot.slots[audio.settings.slotId].y}
-                onToggle={audio.toggle}
-                onChange={audio.setSettings}
-              />
-            </div>
+          <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:w-[340px] lg:shrink-0 lg:overflow-x-hidden lg:overflow-y-auto xl:w-[480px] xl:pr-1">
+            <SourcesPanel config={sources} values={snapshot.sources} onChange={handleSourcesChange} />
+            <AudioPanel
+              enabled={audio.enabled}
+              supported={audio.supported}
+              settings={audio.settings}
+              value={snapshot.slots[audio.settings.slotId].y}
+              onToggle={audio.toggle}
+              onChange={audio.setSettings}
+            />
           </div>
 
           {/*

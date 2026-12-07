@@ -98,7 +98,7 @@ export function AudioPanel({
       collapsed={collapsed}
       onToggleCollapsed={() => setCollapsed((current) => !current)}
     >
-      <div className="flex flex-col gap-3">
+      <div className="@container flex flex-col gap-3">
         {supported ? (
           <Toggle checked={enabled} onChange={onToggle} label="Preview on (Web Audio)" />
         ) : (
@@ -107,6 +107,8 @@ export function AudioPanel({
           </p>
         )}
 
+        {/* Two columns once the panel itself is wide enough; one otherwise. */}
+        <div className="grid gap-2 @3xs:grid-cols-2">
         <Select
           label="Drive from"
           value={settings.slotId}
@@ -180,46 +182,49 @@ export function AudioPanel({
           resets={[DEFAULT_CARRIER_HZ]}
           title="Oscillator frequency before tracking (40 .. 2000 Hz). Defaults to A440, the reference the pitch destination detunes around"
         />
+        </div>
 
         {settings.destination === 'cutoff' ? (
           <div className="flex flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)]/40 p-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">
               Filter
             </span>
-            <Select
-              label="Shape"
-              value={settings.filterType}
-              onChange={(next) => patch({ filterType: next as PreviewFilterType })}
-            >
-              {PREVIEW_FILTERS.map((filter) => (
-                <option key={filter.id} value={filter.id}>
-                  {filter.label}
-                </option>
-              ))}
-            </Select>
-            <SliderRow
-              label="Cutoff"
-              value={settings.filterCutoffHz}
-              min={CUTOFF_MIN}
-              max={CUTOFF_MAX}
-              step={1}
-              scale="log"
-              unit="Hz"
-              decimals={0}
-              onChange={(filterCutoffHz) => patch({ filterCutoffHz })}
-              title="Corner before tracking (40 Hz .. 12 kHz)"
-            />
-            <SliderRow
-              label="Resonance"
-              value={settings.filterQ}
-              min={Q_MIN}
-              max={Q_MAX}
-              step={0.05}
-              decimals={2}
-              unit="Q"
-              onChange={(filterQ) => patch({ filterQ })}
-              title="Static resonance: the FUN drives the corner, not Q"
-            />
+            <div className="grid gap-2 @3xs:grid-cols-2">
+              <Select
+                label="Shape"
+                value={settings.filterType}
+                onChange={(next) => patch({ filterType: next as PreviewFilterType })}
+              >
+                {PREVIEW_FILTERS.map((filter) => (
+                  <option key={filter.id} value={filter.id}>
+                    {filter.label}
+                  </option>
+                ))}
+              </Select>
+              <SliderRow
+                label="Cutoff"
+                value={settings.filterCutoffHz}
+                min={CUTOFF_MIN}
+                max={CUTOFF_MAX}
+                step={1}
+                scale="log"
+                unit="Hz"
+                decimals={0}
+                onChange={(filterCutoffHz) => patch({ filterCutoffHz })}
+                title="Corner before tracking (40 Hz .. 12 kHz)"
+              />
+              <SliderRow
+                label="Resonance"
+                value={settings.filterQ}
+                min={Q_MIN}
+                max={Q_MAX}
+                step={0.05}
+                decimals={2}
+                unit="Q"
+                onChange={(filterQ) => patch({ filterQ })}
+                title="Static resonance: the FUN drives the corner, not Q"
+              />
+            </div>
           </div>
         ) : null}
 
