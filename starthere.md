@@ -46,6 +46,7 @@ All five are green as of commit `07e4de0`. If any are red, fix that before addin
 | `src/hooks/useIsNarrow.ts` | `matchMedia` at Tailwind's `lg` breakpoint: panels only collapse in the stacked layout |
 | `src/styles/themes.css` | `studio` (dark) and `retro` (light LCD) tokens |
 | `docs/fun-research.md` | Provenance: what was transcribed, and every open question |
+| `docs/note-input.md` | How to land the parked keyboard/MIDI work: file map, pitfalls, merge protocol |
 | `.github/workflows/deploy.yml` | Build, gate on tests, publish to Pages |
 
 ## Six rules that must not be broken

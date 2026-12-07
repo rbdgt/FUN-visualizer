@@ -3,9 +3,10 @@
 **Status:** 2026-12-07, working tree clean. `main` carries the audio preview and the CI
 budget, nothing else; Pages deploys from it. https://rbdgt.github.io/FUN-visualizer/
 
-> **Parked work:** note input lives on `feat/note-input` (`58ef6dd`, pushed) and is
-> deliberately **not** on `main`. It is not working as intended yet, and nothing merges to
-> `main` until it is asked for.
+> **Parked work:** note input lives on `feat/note-input` (`5329532`, pushed) and is
+> deliberately **not** on `main`. `docs/note-input.md` has the file map, the pitfalls and the
+> port-then-merge procedure — read it before touching that work, and nothing merges to `main`
+> until it is asked for.
 
 The preview is an audition bench, not a V.A.S.T. reconstruction: one FUN drives one
 destination (level, pitch or filter cutoff) through one Drive amount. It is off at startup,
