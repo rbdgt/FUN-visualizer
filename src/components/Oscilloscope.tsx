@@ -32,6 +32,16 @@ const TRACE_LABELS: Record<TraceKey, string> = {
   fun4: 'Y4',
 }
 
+/** Traces visible on first load: both inputs of the focus slot, plus FUN1's output. */
+const DEFAULT_VISIBLE_TRACES: Record<TraceKey, boolean> = {
+  a: true,
+  b: true,
+  fun1: true,
+  fun2: false,
+  fun3: false,
+  fun4: false,
+}
+
 interface OscilloscopeProps {
   engine: FunEngine
   timebaseMs: number
@@ -63,14 +73,9 @@ export function Oscilloscope({ engine, timebaseMs, theme }: OscilloscopeProps) {
   })
 
   const [focus, setFocus] = useState<FunSlotId>('fun1')
-  const [show, setShow] = useState<Record<TraceKey, boolean>>({
-    a: true,
-    b: false,
-    fun1: true,
-    fun2: true,
-    fun3: false,
-    fun4: false,
-  })
+  const [show, setShow] = useState<Record<TraceKey, boolean>>(() => ({
+    ...DEFAULT_VISIBLE_TRACES,
+  }))
 
   useEffect(() => {
     // Read the theme tokens after the parent has applied data-theme for this render.
