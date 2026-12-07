@@ -46,6 +46,8 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `1550b01` | Icon moved to a new URL so browsers refetch it |
 | `56877bc` | `starthere.md` + this file: onboarding and resumption notes |
 | `d9f10c0` | Oscilloscope opens on A, B and Y1 instead of A + Y1 + Y2 |
+| `06e80c4` | `handoff.md` / `starthere.md` rounded up after the default-view change |
+| `3d508db` | *On `feat/audio-preview`.* Optional audio preview: pure mappings + Web Audio graph in `src/audio/`, `useAudioPreview` hook, `AudioPanel`, muted-by-default toggle; suite 62 → 77 |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
