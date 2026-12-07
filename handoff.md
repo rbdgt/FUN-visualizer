@@ -59,6 +59,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `7c946a0` | Revert of note input, which had landed without instruction; `main` back to the audio preview only, plus the rule that `main` moves only on explicit instruction |
 | `a8c4dbe` | PANIC button in the header: kill switch that mutes and switches the preview off while keeping every setting; `--danger` tokens for both themes; suite 86 → 87 |
 | `f1374a3` | Layout, ported onto `main` without the note-input branch: one wide control column (Sources, then Audio) with paired controls, container-query thresholds (`@3xs` pairs, `@sm` for the LFO pair and full-word envelope), collapsible panels in the stacked layout, flexible `SliderRow`, and the squash/clamp fixes that keep cards inside their boxes and the scope from collapsing |
+| `07e4de0` | The scope takes the leftover height (`flex-1` + a 280 px floor) and the FUN rack sits at its natural height, so on a tall window the graph fills the space instead of leaving a dead band under the cards |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
