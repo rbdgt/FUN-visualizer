@@ -5,7 +5,7 @@ green for `d9f10c0`. Live at https://rbdgt.github.io/FUN-visualizer/
 
 > **Branch note:** the audio preview (below) was built on `feat/audio-preview` and is not
 > on `main` yet. That branch adds `src/audio/`, `src/hooks/useAudioPreview.ts` and
-> `src/components/AudioPanel.tsx`, and takes the suite to 82 tests. The preview is an
+> `src/components/AudioPanel.tsx`, and takes the suite to 85 tests. The preview is an
 > audition bench: one FUN drives one destination (level, pitch or filter cutoff) through one
 > Drive amount, deliberately not a multi-route V.A.S.T. reconstruction.
 
@@ -22,9 +22,9 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | UI | Header (patch, timebase, freeze, reset, save/load, theme), Sources panel (sliders with numeric entry, two LFOs, ADSR + velocity + momentary/latched gate), 4 FUN cards, oscilloscope with per-trace toggles (opens on A, B and Y1) |
 | Patches | 5 presets, JSON export/import with strict validation, localStorage persistence, velocity-aware backward compatibility |
 | Themes | `studio` (dark) and `retro` (light LCD, 700-level trace palette) |
-| Audio preview | Optional, off and silent at startup. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
+| Audio preview | Optional, off and silent at startup, and silent again while the tab is hidden. One oscillator; the chosen FUN drives **one** destination (level, pitch or filter cutoff) through one Drive amount, everything else parked. Graph: osc → biquad (allpass unless cutoff) → gain(0) → compressor → destination, built inside the enabling click and parked when muted. Settings persist; the on/off flag does not |
 | Deployment | GitHub Actions → Pages, gated on lint + typecheck + tests, `BASE_PATH` derived from repo name |
-| Tests | 82 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
+| Tests | 85 passing across catalog, sources, engine, presets, patch files, control scale, audio mappings and audio graph wiring |
 
 ## What happened, in commits
 
@@ -72,7 +72,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | Trace visibility stays out of `localStorage` | It is a viewing preference, not part of the patch — reload returns to the default view, so no stale session can restore a confusing selection |
 | The preview drives **one destination at a time** | This is an audition bench for FUN output, not a V.A.S.T. reconstruction: one Destination dropdown plus one Drive slider answers "what does this FUN do to this parameter?" faster than three simultaneous routes competing for the ear. The maths is per-destination, so a route list would be a UI change if simultaneous modulation is ever wanted |
 | The preview filter is an audition filter, not a V.A.S.T. block | Nothing about the K2500's DSP algorithms is claimed; a plain biquad is enough to hear a FUN sweep a corner. It is bypassed with `type = 'allpass'` rather than by rewiring, so changing destination never clicks |
-| The preview is not auto-muted when the tab hides | rAF stops when hidden (so does the engine), which merely holds the last level. Muting on `visibilitychange` would have to resume the context outside a gesture — the one case Safari refuses — so the escape hatch is switching the preview off |
+| The preview silences itself while the tab is hidden | Control rate is `requestAnimationFrame`-driven, so a hidden tab either freezes the maths or — when the browser throttles rAF to ~1 fps — makes the `MAX_TICKS_PER_FRAME` cap (100 ticks) sound like 10 % slow motion; a held control value droning on is worse than silence. `pause()` ramps the gain to 0 and deliberately leaves the context running, so coming back needs no `resume()` outside a gesture (the one thing Safari refuses) |
 
 ## Known gaps and open questions
 
@@ -111,7 +111,7 @@ Everything below is recorded in [docs/fun-research.md](docs/fun-research.md) wit
 ```bash
 node -v             # v22.23.5 via fnm — the box default (21.6.1) is below Vite 8's floor
 npm run typecheck   # clean
-npm test            # 82 passed (8 files)
+npm test            # 85 passed (8 files)
 npm run lint        # clean
 npm run build       # ~282 kB JS, ~15 kB CSS
 ```
@@ -142,7 +142,7 @@ GitHub Actions, latest run green.
 ```bash
 git pull --ff-only     # or: git fetch && git reset --hard origin/main
 npm ci
-npm test               # expect 82 passing
+npm test               # expect 85 passing
 npm run dev
 ```
 

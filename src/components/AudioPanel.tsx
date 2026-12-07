@@ -87,7 +87,7 @@ export function AudioPanel({
   return (
     <Panel
       title="Audio preview"
-      subtitle="One FUN into one destination · muted at startup"
+      subtitle="One FUN into one destination · off at startup, silent when hidden"
     >
       <div className="flex flex-col gap-3">
         {supported ? (

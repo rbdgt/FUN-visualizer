@@ -365,4 +365,58 @@ describe('audio preview graph', () => {
     expect(context.closed).toBe(true)
     expect(preview.isRunning).toBe(false)
   })
+
+  it('silences while paused and restores the current level on resume', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [gain] = contexts[0].gains
+    const level = DEFAULT_AUDIO_PREVIEW_SETTINGS.level
+
+    preview.update(1)
+    expect(gain.gain.value).toBeCloseTo(level, 6)
+
+    preview.pause()
+    expect(gain.gain.value).toBe(0)
+    const scheduled = gain.gain.targets.length
+
+    // While paused the signal is still recorded, but nothing is scheduled.
+    preview.update(-1)
+    preview.update(1)
+    expect(gain.gain.targets).toHaveLength(scheduled)
+    expect(gain.gain.value).toBe(0)
+
+    // Resume returns to the level the signal is asking for now, not the one held at pause.
+    preview.resume()
+    expect(gain.gain.value).toBeCloseTo(level, 6)
+  })
+
+  it('never unmutes a preview that was switched off while paused', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [gain] = contexts[0].gains
+
+    preview.update(1)
+    preview.pause()
+    preview.stop()
+    preview.resume()
+
+    expect(preview.isRunning).toBe(false)
+    expect(gain.gain.value).toBe(0)
+  })
+
+  it('restarts unmuted after a paused stop', () => {
+    installFakeAudio()
+    const preview = createPreview()
+    preview.start()
+    const [gain] = contexts[0].gains
+
+    preview.pause()
+    preview.stop()
+    expect(preview.start()).toBe(true)
+
+    preview.update(1)
+    expect(gain.gain.value).toBeCloseTo(DEFAULT_AUDIO_PREVIEW_SETTINGS.level, 6)
+  })
 })

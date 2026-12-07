@@ -86,6 +86,33 @@ export function useAudioPreview(
   }, [engine, enabled])
 
   useEffect(() => {
+    if (!enabled) return
+    // The engine and this loop both run on requestAnimationFrame, which stops when the tab
+    // is hidden (or throttles, turning the 100-tick catch-up cap into slow motion). Silence
+    // the preview rather than let a frozen control value drone on; the event listener does
+    // the muting itself because the rAF loop is exactly what is dead at that moment.
+    const sync = () => {
+      const preview = previewRef.current
+      if (!preview) return
+      if (document.hidden) preview.pause()
+      else preview.resume()
+    }
+    const hide = () => previewRef.current?.pause()
+    const show = () => previewRef.current?.resume()
+
+    document.addEventListener('visibilitychange', sync)
+    window.addEventListener('pagehide', hide)
+    window.addEventListener('pageshow', show)
+    // The tab may already be hidden by the time the preview is switched on.
+    sync()
+    return () => {
+      document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('pagehide', hide)
+      window.removeEventListener('pageshow', show)
+    }
+  }, [enabled])
+
+  useEffect(() => {
     return () => {
       previewRef.current?.dispose()
       previewRef.current = null

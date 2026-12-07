@@ -24,7 +24,7 @@ Node **20.19+** or **22.12+** is required (Vite 8).
 npm install
 npm run dev        # http://localhost:5173
 npm run typecheck  # tsc, strict
-npm test           # vitest, 82 tests
+npm test           # vitest, 85 tests
 npm run lint
 npm run build
 ```
@@ -46,7 +46,8 @@ destination answers "what does this FUN do to that parameter?" without any other
 getting in the way. The path is
 `oscillator → biquad (allpass unless cutoff is the destination) → gain (0 while off) →
 compressor limiter → output`, so a feedback FUN can never clip harshly and the gain can never
-exceed the Level slider.
+exceed the Level slider. It goes silent whenever the tab is hidden — the engine clock is
+`requestAnimationFrame`-driven, so the signal is frozen then and a held value would just drone.
 
 ## What it models
 
@@ -92,7 +93,7 @@ src/
 ├── audio/                  # the only code that touches Web Audio
 │   ├── mapping.ts          # pure y → level / detune / cutoff mappings (unit tested)
 │   ├── preview.ts          # oscillator → biquad → gain (0) → compressor → destination
-│   └── __tests__/          # 20 tests: mappings + graph wiring against a fake context
+│   └── __tests__/          # 23 tests: mappings + graph wiring against a fake context
 ├── components/             # HeaderBar, SourcesPanel, AudioPanel, FunRack/FunCard, Oscilloscope
 ├── hooks/useEngineLoop.ts  # requestAnimationFrame → engine.advance() → draw
 ├── hooks/useAudioPreview.ts # rAF → engine.snapshot() → preview; owns the on/off toggle

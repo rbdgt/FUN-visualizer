@@ -44,6 +44,8 @@ export class AudioPreview {
   private limiter: DynamicsCompressorNode | null = null
   private settings: AudioPreviewSettings
   private running = false
+  /** True while silenced because the tab is hidden; the graph itself keeps running. */
+  private paused = false
   private suspendTimer: number | null = null
   private lastY = 0
   private lastGain = Number.NaN
@@ -82,6 +84,7 @@ export class AudioPreview {
     void context.resume()
 
     this.running = true
+    this.paused = false
     // Force the first `update()` to write every parameter instead of treating it as a no-op.
     this.lastGain = Number.NaN
     this.lastDetune = Number.NaN
@@ -98,6 +101,7 @@ export class AudioPreview {
   stop(): void {
     if (!this.running) return
     this.running = false
+    this.paused = false
     this.lastGain = Number.NaN
     const context = this.context
     const gain = this.gain
@@ -115,6 +119,34 @@ export class AudioPreview {
     }, SUSPEND_DELAY_MS)
   }
 
+  /**
+   * Silence the preview without tearing the graph down — used while the tab is hidden.
+   *
+   * The context is deliberately left running: resuming it from a `visibilitychange`
+   * handler would happen outside a user gesture, which some browsers refuse, and a silent
+   * oscillator costs nothing. `update()` keeps recording `y` so `resume()` knows where to
+   * return to.
+   */
+  pause(): void {
+    if (!this.running || this.paused) return
+    this.paused = true
+    this.lastGain = Number.NaN
+    const context = this.context
+    const gain = this.gain
+    if (!context || !gain) return
+    const now = context.currentTime
+    gain.gain.cancelScheduledValues(now)
+    gain.gain.setTargetAtTime(0, now, MUTE_TAU_SEC)
+  }
+
+  /** Undo {@link pause}: restore the level the signal was last asking for. */
+  resume(): void {
+    if (!this.paused) return
+    this.paused = false
+    if (!this.running) return
+    this.writeMaster()
+  }
+
   setSettings(settings: AudioPreviewSettings): void {
     const previous = this.settings
     this.settings = clampSettings(settings)
@@ -124,17 +156,19 @@ export class AudioPreview {
     // Shape and resonance are user settings rather than modulated values, so they are applied
     // here and now — including while stopped, so the next `start()` picks them up.
     this.applyFilter()
-    if (!this.running) return
-    // Shape and resonance are user settings, not modulated values: `applyFilter()` above
-    // already handled them (also while stopped). Level and carrier are re-asserted here.
+    if (!this.running || this.paused) return
+    // Level and carrier are re-asserted here so a slider move takes effect immediately
+    // rather than on the next animation frame.
     this.writeMaster()
     this.writeFrequency()
   }
 
   /** Push one control value (a FUN slot's `y`) into the graph. Cheap and idempotent. */
   update(y: number): void {
+    // `lastY` is recorded even while paused, so resuming restores the current signal level
+    // rather than whatever was playing when the tab was hidden.
     this.lastY = y
-    if (!this.running) return
+    if (!this.running || this.paused) return
     const context = this.context
     const gain = this.gain
     if (!context || !gain) return
@@ -170,6 +204,7 @@ export class AudioPreview {
   /** Tear the graph down; the instance is reusable afterwards (`start()` rebuilds it). */
   dispose(): void {
     this.running = false
+    this.paused = false
     if (this.suspendTimer !== null) {
       window.clearTimeout(this.suspendTimer)
       this.suspendTimer = null
