@@ -291,8 +291,8 @@ function App() {
             at xl it splits into two independently scrolling panes, so the note and audio
             controls are always on screen without hunting through a 1500 px column.
           */}
-          <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:w-[300px] lg:shrink-0 lg:overflow-x-hidden lg:overflow-y-auto xl:w-auto xl:flex-row xl:overflow-hidden">
-            <div className="flex min-h-0 min-w-0 flex-col gap-3 xl:w-[320px] xl:shrink-0 xl:overflow-x-hidden xl:overflow-y-auto xl:pr-1">
+          <div className="flex min-h-0 min-w-0 shrink-0 flex-col gap-3 lg:w-[300px] lg:overflow-x-hidden lg:overflow-y-auto xl:w-auto xl:flex-row xl:overflow-hidden">
+            <div className="flex min-h-0 min-w-0 shrink-0 flex-col gap-3 xl:w-[320px] xl:overflow-x-hidden xl:overflow-y-auto xl:pr-1">
               <SourcesPanel
                 config={sources}
                 values={snapshot.sources}
@@ -300,7 +300,7 @@ function App() {
               />
             </div>
 
-            <div className="flex min-h-0 min-w-0 flex-col gap-3 xl:w-[300px] xl:shrink-0 xl:overflow-x-hidden xl:overflow-y-auto xl:pr-1">
+            <div className="flex min-h-0 min-w-0 shrink-0 flex-col gap-3 xl:w-[300px] xl:overflow-x-hidden xl:overflow-y-auto xl:pr-1">
               <NotePanel input={noteInput} />
               <AudioPanel
                 enabled={audio.enabled}

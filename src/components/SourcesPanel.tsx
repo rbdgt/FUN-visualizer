@@ -126,7 +126,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
     >
       {/* `@container`: the two-column groups below respond to this pane's width, not the viewport. */}
       <div className="@container flex flex-col gap-3">
-        <div className="grid gap-2">
+        <div className="grid gap-2 @3xs:grid-cols-2">
           <SliderRow
             label="Input A"
             value={config.manualA}
@@ -146,7 +146,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
             resets={[-1, 0, 1]}
           />
         </div>
-        <div className="grid gap-2 @sm:grid-cols-2">
+        <div className="grid gap-2 @3xs:grid-cols-2">
           <SliderRow
             label="PWheel"
             value={config.controllers.pwheel}
@@ -215,8 +215,10 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
           />
         </div>
 
-        {lfoSection('lfo1', 'LFO 1')}
-        {lfoSection('lfo2', 'LFO 2')}
+        <div className="grid gap-2 @3xs:grid-cols-2">
+          {lfoSection('lfo1', 'LFO 1')}
+          {lfoSection('lfo2', 'LFO 2')}
+        </div>
 
         <div className="flex flex-col gap-2 rounded-[var(--radius-ui)] border border-[color:var(--border-subtle)] bg-[color:var(--bg-input)]/40 p-2">
           <div className="flex items-center justify-between gap-2">
@@ -227,7 +229,7 @@ export function SourcesPanel({ config, values, onChange }: SourcesPanelProps) {
               {formatBipolar(values.env2)}
             </span>
           </div>
-          <div className="grid gap-2 @sm:grid-cols-2">
+          <div className="grid gap-2 @3xs:grid-cols-2">
             <SliderRow
               label="Attack"
               value={config.env.attackSec}
