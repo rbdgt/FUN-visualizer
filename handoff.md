@@ -5,7 +5,9 @@ green for `d9f10c0`. Live at https://rbdgt.github.io/FUN-visualizer/
 
 > **Branch note:** the audio preview (below) was built on `feat/audio-preview` and is not
 > on `main` yet. That branch adds `src/audio/`, `src/hooks/useAudioPreview.ts` and
-> `src/components/AudioPanel.tsx`, and takes the suite to 77 tests.
+> `src/components/AudioPanel.tsx`, and takes the suite to 82 tests. The preview is an
+> audition bench: one FUN drives one destination (level, pitch or filter cutoff) through one
+> Drive amount, deliberately not a multi-route V.A.S.T. reconstruction.
 
 Read [starthere.md](starthere.md) first if you are new to the project; this file is the
 "where we stopped" note.
@@ -48,6 +50,7 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `d9f10c0` | Oscilloscope opens on A, B and Y1 instead of A + Y1 + Y2 |
 | `06e80c4` | `handoff.md` / `starthere.md` rounded up after the default-view change |
 | `3d508db` | *On `feat/audio-preview`.* Optional audio preview: pure mappings + Web Audio graph in `src/audio/`, `useAudioPreview` hook, `AudioPanel`, muted-by-default toggle; suite 62 → 77 |
+| `0c4f834` | *On `feat/audio-preview`.* Preview reshaped to an audition bench: one Destination dropdown (level / pitch / filter cutoff) + one Drive amount, plus a biquad filter destination; suite 77 → 82 |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
