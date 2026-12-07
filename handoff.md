@@ -56,6 +56,8 @@ Read [starthere.md](starthere.md) first if you are new to the project; this file
 | `aba2e08` | Preview goes silent while the tab is hidden (`pause()`/`resume()` on `visibilitychange` + `pagehide`/`pageshow`, context never suspended); suite 82 → 85 |
 | `5347f12` | Carrier defaults to concert A (`DEFAULT_CARRIER_HZ = 440`) with a 440 reset chip, so the pitch destination detunes around a real reference; suite 85 → 86 |
 | `16ac37d` | CI: gzipped bundle budget (100 kB JS+CSS) enforced after the build; pull requests run the same gate with the deploy job guarded by `event_name`; concurrency per ref |
+| `7c946a0` | Revert of note input, which had landed without instruction; `main` back to the audio preview only, plus the rule that `main` moves only on explicit instruction |
+| `a8c4dbe` | PANIC button in the header: kill switch that mutes and switches the preview off while keeping every setting; `--danger` tokens for both themes; suite 86 → 87 |
 
 > **History was rewritten once** (to fix commit authorship), so hashes quoted in older chat
 > logs no longer resolve. If your clone predates it: `git fetch && git reset --hard origin/main`.
